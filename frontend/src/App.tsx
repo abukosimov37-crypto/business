@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth/AuthContext'
 import { useI18n } from './i18n'
@@ -12,6 +12,9 @@ import Stock from './pages/Stock'
 import ProductDetail from './pages/ProductDetail'
 import ProductNew from './pages/ProductNew'
 import Labels from './pages/Labels'
+import Sales from './pages/Sales'
+// Сканер (ZXing ~400 КБ) грузится отдельно, только когда нужен
+const Scanner = lazy(() => import('./pages/Scanner'))
 
 function RequirePerm({ perm, children }: { perm: string; children: ReactNode }) {
   const { can } = useAuth()
@@ -35,7 +38,8 @@ export default function App() {
     <Routes>
       <Route element={<Shell />}>
         <Route index element={<Home />} />
-        <Route path="scanner" element={<RequirePerm perm="scan"><Stub title="nav.scanner" text="stub.scanner" icon="scan" /></RequirePerm>} />
+        <Route path="scanner" element={<RequirePerm perm="scan"><Suspense fallback={<div className="scanner" />}><Scanner /></Suspense></RequirePerm>} />
+        <Route path="sales" element={<RequirePerm perm="sale.create"><Sales /></RequirePerm>} />
         <Route path="stock" element={<RequirePerm perm="product.view"><Stock /></RequirePerm>} />
         <Route path="stock/new" element={<RequirePerm perm="product.edit"><ProductNew /></RequirePerm>} />
         <Route path="stock/:id" element={<RequirePerm perm="product.view"><ProductDetail /></RequirePerm>} />

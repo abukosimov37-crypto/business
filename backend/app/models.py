@@ -274,6 +274,7 @@ class Sale(Base):
     cancel_reason: Mapped[str | None] = mapped_column(Text)
 
     items: Mapped[list[SaleItem]] = relationship(back_populates="sale")
+    seller: Mapped[User] = relationship(foreign_keys=[seller_id])
 
 
 class SaleItem(Base):
@@ -288,6 +289,7 @@ class SaleItem(Base):
     cost_minor: Mapped[int] = mapped_column(BigInteger)  # себестоимость на момент продажи
 
     sale: Mapped[Sale] = relationship(back_populates="items")
+    variant: Mapped[Variant] = relationship()
 
 
 # ---------------------------------------------------------- заказы и клиенты

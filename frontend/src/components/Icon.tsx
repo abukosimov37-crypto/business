@@ -99,6 +99,26 @@ const paths = {
       <path d="M4 5h16v4H4zM5 9v10h14V9M10 13h4" />
     </>
   ),
+  receipt: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6M9 16h4" />,
+  sound: (
+    <>
+      <path d="M4 10v4h4l5 4V6L8 10H4Z" />
+      <path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11" />
+    </>
+  ),
+  soundOff: (
+    <>
+      <path d="M4 10v4h4l5 4V6L8 10H4Z" />
+      <path d="m17 10 4 4M21 10l-4 4" />
+    </>
+  ),
+  keyboard: (
+    <>
+      <rect x="3" y="6" width="18" height="12" rx="2" />
+      <path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10" />
+    </>
+  ),
+  undo: <path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />,
 } as const
 
 export type IconName = keyof typeof paths

@@ -1,0 +1,375 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { api, ApiError } from '../api/client'
+import type { Product, Variant } from '../api/types'
+import { useAuth } from '../auth/AuthContext'
+import { useI18n } from '../i18n'
+import { Icon } from '../components/Icon'
+import { Alert, Button, TextField, useErrorText } from '../components/ui'
+import { ProductImage } from '../components/product'
+import { formatMoney, moneyInput, parseMoney } from '../lib/money'
+import { beep, startScanner, type ScanHandle } from '../lib/scanner'
+import { sellNow, type SaleResult } from '../api/sales'
+
+type Found = { variant: Variant; product: Product }
+type State =
+  | { kind: 'idle' }
+  | { kind: 'loading'; code: string }
+  | { kind: 'found'; code: string; data: Found }
+  | { kind: 'missing'; code: string }
+  | { kind: 'sold'; data: Found; sale: SaleResult }
+  | { kind: 'error'; code: string; message: string }
+
+const SOUND_KEY = 'scanner.sound'
+const LOW = 2
+
+export default function Scanner() {
+  const { t } = useI18n()
+  const { can } = useAuth()
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const handle = useRef<ScanHandle | null>(null)
+  const last = useRef<{ code: string; at: number }>({ code: '', at: 0 })
+  const [camera, setCamera] = useState<'starting' | 'on' | 'denied' | 'unavailable'>('starting')
+  const [state, setState] = useState<State>({ kind: 'idle' })
+  const [manual, setManual] = useState(false)
+  const [sound, setSound] = useState(() => {
+    try {
+      return localStorage.getItem(SOUND_KEY) !== 'off'
+    } catch {
+      return true
+    }
+  })
+  const busy = state.kind !== 'idle'
+  const busyRef = useRef(busy)
+  busyRef.current = busy
+  const soundRef = useRef(sound)
+  soundRef.current = sound
+
+  const lookup = useCallback(async (raw: string) => {
+    const code = raw.trim()
+    if (!code) return
+    setState({ kind: 'loading', code })
+    try {
+      const data = await api<Found>(`/api/variants/by-barcode/${encodeURIComponent(code)}`)
+      setState({ kind: 'found', code, data })
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'barcode_not_found') setState({ kind: 'missing', code })
+      else setState({ kind: 'error', code, message: e instanceof ApiError ? e.code : 'unknown' })
+    }
+  }, [])
+
+  const onCode = useCallback(
+    (code: string) => {
+      const now = Date.now()
+      // Пока открыта карточка — новые сканы игнорируем; один и тот же код — не чаще раза в 2 с
+      if (busyRef.current || (code === last.current.code && now - last.current.at < 2000)) return
+      last.current = { code, at: now }
+      if (soundRef.current) beep()
+      lookup(code)
+    },
+    [lookup],
+  )
+
+  useEffect(() => {
+    let cancelled = false
+    const video = videoRef.current
+    if (!video) return
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCamera('unavailable')
+      return
+    }
+    startScanner(video, onCode)
+      .then((h) => {
+        if (cancelled) h.stop()
+        else {
+          handle.current = h
+          setCamera('on')
+        }
+      })
+      .catch((e: unknown) => {
+        const name = (e as { name?: string })?.name
+        setCamera(name === 'NotAllowedError' || name === 'SecurityError' ? 'denied' : 'unavailable')
+      })
+    return () => {
+      cancelled = true
+      handle.current?.stop()
+      handle.current = null
+    }
+  }, [onCode])
+
+  const reset = () => {
+    last.current = { code: '', at: Date.now() }
+    setState({ kind: 'idle' })
+  }
+
+  function toggleSound() {
+    setSound((s) => {
+      try {
+        localStorage.setItem(SOUND_KEY, s ? 'off' : 'on')
+      } catch {
+        /* ignore */
+      }
+      return !s
+    })
+  }
+
+  return (
+    <main className="scanner">
+      <video ref={videoRef} className="scanner-video" muted playsInline autoPlay aria-hidden="true" />
+      {camera !== 'denied' && camera !== 'unavailable' && (
+        <div className="scanner-shade" aria-hidden="true">
+          <div className={`scanner-frame${camera === 'on' && !busy ? ' scanning' : ''}`}>
+            <span className="scanner-line" />
+          </div>
+        </div>
+      )}
+
+      <header className="scanner-top">
+        <h1 className="scanner-title">{t('nav.scanner')}</h1>
+        <div className="scanner-tools">
+          {can('sale.create') && (
+            <Link to="/sales" className="glass-btn" aria-label={t('sales.today')}>
+              <Icon name="receipt" size={22} />
+            </Link>
+          )}
+          <button type="button" className="glass-btn" onClick={toggleSound} aria-label={sound ? t('scanner.soundOff') : t('scanner.soundOn')} aria-pressed={sound}>
+            <Icon name={sound ? 'sound' : 'soundOff'} size={22} />
+          </button>
+          <button type="button" className="glass-btn" onClick={() => setManual(true)} aria-label={t('scanner.manual')}>
+            <Icon name="keyboard" size={22} />
+          </button>
+        </div>
+      </header>
+
+      {camera !== 'on' && !busy && (
+        <div className="scanner-msg">
+          {camera === 'starting' && <p>{t('scanner.starting')}</p>}
+          {camera === 'denied' && (
+            <>
+              <p className="scanner-msg-title">{t('scanner.denied')}</p>
+              <p>{t('scanner.deniedHint')}</p>
+            </>
+          )}
+          {camera === 'unavailable' && <p className="scanner-msg-title">{t('scanner.unavailable')}</p>}
+          {camera !== 'starting' && (
+            <Button size="lg" onClick={() => setManual(true)}>
+              <Icon name="keyboard" size={20} />
+              {t('scanner.manual')}
+            </Button>
+          )}
+        </div>
+      )}
+      {camera === 'on' && !busy && <p className="scanner-hint">{t('scanner.hint')}</p>}
+
+      {manual && <ManualEntry onClose={() => setManual(false)} onSubmit={(c) => { setManual(false); last.current = { code: c, at: Date.now() }; lookup(c) }} />}
+
+      {state.kind !== 'idle' && (
+        <ResultSheet state={state} onClose={reset} onSold={(data, sale) => setState({ kind: 'sold', data, sale })} onSwitch={(data) => setState({ kind: 'found', code: data.variant.barcode, data })} />
+      )}
+    </main>
+  )
+}
+
+function ManualEntry({ onClose, onSubmit }: { onClose: () => void; onSubmit: (code: string) => void }) {
+  const { t } = useI18n()
+  const [code, setCode] = useState('')
+  // Портал в body: карточка должна быть поверх панели вкладок
+  return createPortal(
+    <div className="result-backdrop" onClick={onClose}>
+      <form className="result-sheet" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (code.trim()) onSubmit(code.trim()) }}>
+        <div className="sheet-grabber" />
+        <h2 className="sheet-title" style={{ marginBottom: 'var(--s-4)' }}>{t('scanner.manual')}</h2>
+        <div className="stack">
+          <TextField label={t('product.barcode')} value={code} inputMode="numeric" autoFocus className="input mono"
+            onChange={(e) => setCode(e.target.value.replace(/[^0-9A-Za-z-]/g, ''))} />
+          <Button type="submit" size="lg" block disabled={!code.trim()}>
+            {t('scanner.find')}
+          </Button>
+        </div>
+      </form>
+    </div>,
+    document.body,
+  )
+}
+
+function ResultSheet({
+  state,
+  onClose,
+  onSold,
+  onSwitch,
+}: {
+  state: Exclude<State, { kind: 'idle' }>
+  onClose: () => void
+  onSold: (data: Found, sale: SaleResult) => void
+  onSwitch: (data: Found) => void
+}) {
+  const { t } = useI18n()
+  const { can } = useAuth()
+  const navigate = useNavigate()
+  const errorText = useErrorText()
+  const [priceEdit, setPriceEdit] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [selling, setSelling] = useState(false)
+
+  useEffect(() => {
+    setPriceEdit(null)
+    setError(null)
+  }, [state])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  async function sell(data: Found, e?: FormEvent) {
+    e?.preventDefault()
+    setError(null)
+    let price: number | undefined
+    if (priceEdit !== null) {
+      const p = parseMoney(priceEdit)
+      if (p === null) return setError(t('product.badMoney'))
+      price = p
+    }
+    setSelling(true)
+    try {
+      const sale = await sellNow(data.variant.id, price)
+      onSold({ ...data, variant: { ...data.variant, stock: data.variant.stock - 1 } }, sale)
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setSelling(false)
+    }
+  }
+
+  let body
+  if (state.kind === 'loading') {
+    body = (
+      <div className="result-row" aria-busy="true">
+        <div className="skeleton result-photo" />
+        <div className="stack" style={{ flex: 1, gap: 8 }}>
+          <div className="skeleton" style={{ height: 20, width: '80%' }} />
+          <div className="skeleton" style={{ height: 14, width: '40%' }} />
+          <div className="skeleton" style={{ height: 26, width: '50%' }} />
+        </div>
+      </div>
+    )
+  } else if (state.kind === 'missing') {
+    body = (
+      <div className="stack">
+        <div className="result-empty">
+          <span className="empty-icon"><Icon name="search" size={30} /></span>
+          <p className="empty-title">{t('scanner.notFound')}</p>
+          <p className="mono list-item-sub">{state.code}</p>
+        </div>
+        {can('product.edit') && (
+          <Button size="lg" block onClick={() => navigate(`/stock/new?barcode=${encodeURIComponent(state.code)}`)}>
+            <Icon name="plus" size={20} />
+            {t('scanner.addToCatalog')}
+          </Button>
+        )}
+        <Button variant="secondary" size="lg" block onClick={onClose}>{t('scanner.again')}</Button>
+      </div>
+    )
+  } else if (state.kind === 'error') {
+    body = (
+      <div className="stack">
+        <Alert>{errorText(new ApiError(0, state.message))}</Alert>
+        <Button variant="secondary" size="lg" block onClick={onClose}>{t('scanner.again')}</Button>
+      </div>
+    )
+  } else if (state.kind === 'sold') {
+    const { data, sale } = state
+    body = (
+      <div className="stack">
+        <div className="sold">
+          <span className="sold-check" aria-hidden="true">
+            <svg viewBox="0 0 52 52" width="72" height="72"><circle cx="26" cy="26" r="24" /><path d="M15 27l7 7 15-15" /></svg>
+          </span>
+          <p className="sold-title" role="status">{t('scanner.sold')}</p>
+          <p className="list-item-sub">
+            {data.product.name} · {data.variant.size} · <b className="money">{formatMoney(sale.total_minor)}</b>
+          </p>
+          <p className="list-item-sub">{t('scanner.left', { n: Math.max(0, data.variant.stock) })}</p>
+        </div>
+        <Button size="lg" block onClick={onClose}>{t('scanner.next')}</Button>
+      </div>
+    )
+  } else {
+    const { variant: v, product: p } = state.data
+    const out = v.stock <= 0
+    const profit = v.cost_minor !== undefined ? v.price_minor - v.cost_minor : null
+    const others = p.variants.filter((x) => x.id !== v.id)
+    body = (
+      <form className="stack" onSubmit={(e) => sell(state.data, e)}>
+        <div className="result-row">
+          <ProductImage src={p.photos[0]?.url} alt={p.name} className="result-photo" />
+          <div className="result-info">
+            <p className="result-name">{p.name}</p>
+            <p className="list-item-sub">{[p.brand, `${t('product.size')} ${v.size}`].filter(Boolean).join(' · ')}</p>
+            <p className="result-price money">{formatMoney(v.price_minor)}</p>
+          </div>
+        </div>
+        <div className="result-stats">
+          <div className={`stat${out ? ' stat-danger' : v.stock <= LOW ? ' stat-warning' : ''}`}>
+            <span>{t('product.stockLeft')}</span>
+            <b>{t('stock.pcs', { n: v.stock })}</b>
+          </div>
+          {v.cost_minor !== undefined && (
+            <div className="stat">
+              <span>{t('scanner.cost')}</span>
+              <b>{formatMoney(v.cost_minor)}</b>
+            </div>
+          )}
+          {profit !== null && (
+            <div className="stat">
+              <span>{t('product.profit')}</span>
+              <b style={{ color: profit >= 0 ? 'var(--success)' : 'var(--danger)' }}>{profit >= 0 ? '+' : '−'}{formatMoney(Math.abs(profit))}</b>
+            </div>
+          )}
+        </div>
+        {out && <Alert>{t('scanner.outOfStock')}</Alert>}
+        {others.length > 0 && (
+          <div>
+            <p className="field-label" style={{ marginBottom: 6 }}>{t('scanner.otherSizes')}</p>
+            <div className="chips-row" style={{ margin: 0, padding: 0, flexWrap: 'wrap' }}>
+              {others.map((o) => (
+                <button key={o.id} type="button" className={`chip${o.stock === 0 ? ' size-out' : ''}`} onClick={() => onSwitch({ variant: o, product: p })}>
+                  {o.size} · {o.stock}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {priceEdit !== null && (
+          <TextField label={t('scanner.salePrice')} value={priceEdit} inputMode="decimal" autoFocus onChange={(e) => setPriceEdit(e.target.value)} />
+        )}
+        {error && <Alert>{error}</Alert>}
+        {can('sale.create') ? (
+          <Button type="submit" size="lg" block loading={selling} disabled={out} className="sell-btn">
+            {t('scanner.sell')} · {formatMoney(priceEdit !== null ? parseMoney(priceEdit) ?? v.price_minor : v.price_minor)}
+          </Button>
+        ) : (
+          <Link to={`/stock/${p.id}`} className="btn btn-secondary btn-lg btn-block list-link">{t('scanner.openCard')}</Link>
+        )}
+        <div className="row">
+          {can('sale.create') && can('sale.price_override') && priceEdit === null && !out && (
+            <Button type="button" variant="ghost" onClick={() => setPriceEdit(moneyInput(v.price_minor))}>{t('scanner.changePrice')}</Button>
+          )}
+          <Button type="button" variant="ghost" onClick={onClose}>{t('scanner.again')}</Button>
+        </div>
+      </form>
+    )
+  }
+
+  return createPortal(
+    <div className="result-backdrop" onClick={onClose}>
+      <section className="result-sheet" role="dialog" aria-modal="true" aria-label={t('scanner.result')} onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-grabber" />
+        {body}
+      </section>
+    </div>,
+    document.body,
+  )
+}

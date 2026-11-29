@@ -205,7 +205,10 @@ export function useErrorText() {
       if (e.code === 'too_many_attempts')
         return t('error.too_many_attempts', { minutes: Number(e.data.retry_minutes ?? 15) })
       const key = `error.${e.code}` as MessageKey
-      const text = t(key)
+      const vars = Object.fromEntries(
+        Object.entries(e.data).filter(([, v]) => typeof v === 'string' || typeof v === 'number'),
+      ) as Record<string, string | number>
+      const text = t(key, vars)
       return text === key ? t('error.unknown') : text
     }
     return t('error.unknown')

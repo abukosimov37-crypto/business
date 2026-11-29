@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { uploadPhotos } from '../api/products'
 import type { Product, ProductsMeta } from '../api/types'
@@ -33,7 +33,9 @@ export default function ProductNew() {
   const [brand, setBrand] = useState('')
   const [category, setCategory] = useState('')
   const [description, setDescription] = useState('')
-  const [rows, setRows] = useState<Row[]>(() => [emptyRow()])
+  const [params] = useSearchParams()
+  // Из сканера: штрихкод отсканированного товара, которого нет в базе
+  const [rows, setRows] = useState<Row[]>(() => [{ ...emptyRow(), barcode: params.get('barcode') ?? '' }])
   const [files, setFiles] = useState<File[]>([])
   const [meta, setMeta] = useState<ProductsMeta | null>(null)
   const [error, setError] = useState<string | null>(null)

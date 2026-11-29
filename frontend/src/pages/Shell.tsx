@@ -35,7 +35,7 @@ export default function Shell() {
         </div>
       )}
       <Outlet />
-      <nav className="tabbar" aria-label="Main">
+      <nav className={`tabbar${pathname === '/scanner' ? ' tabbar-dark' : ''}`} aria-label="Main">
         <div className="tabbar-inner">
           {tabs.map((tab) => (
             <NavLink key={tab.to} to={tab.to} className={({ isActive }) =>
