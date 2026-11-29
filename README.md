@@ -76,14 +76,19 @@ cd frontend && npx tsc -b && npm run lint && npx vitest run && npm run build
 
 ## Продакшен (VPS)
 
+Ubuntu 22.04/24.04, 2 ядра, 2–4 ГБ памяти. A-записи `@` и `www` домена указывают на IP сервера.
+На сервере под `root` — одна команда:
+
 ```bash
-cp deploy/.env.example .env      # заполнить DOMAIN, пароли, JWT_SECRET
-docker compose up -d --build
-docker compose exec api python -m app.seed create-user owner "Имя" owner
+curl -fsSL https://raw.githubusercontent.com/abukosimov37-crypto/business/main/deploy/install.sh | bash -s -- nyxostore.com
 ```
 
-* DNS-запись домена должна указывать на VPS, порты 80 и 443 открыты — Caddy сам получит
-  сертификат Let's Encrypt.
+Скрипт ставит Docker, включает firewall (SSH, 80, 443), скачивает код в `/opt/shop`,
+генерирует пароли в `/opt/shop/.env`, запускает всё и спрашивает логин/пароль владельца.
+Caddy сам получает HTTPS-сертификат Let's Encrypt. Повторный запуск безопасен.
+
+* Обновление: `bash /opt/shop/deploy/update.sh` (сначала делает бэкап).
+* Журнал ошибок: `cd /opt/shop && docker compose logs --tail=100 api`.
 * Бэкап: каждый день в 03:30, хранится 14 дней на сервере и копируется за его пределы
   через rclone. Настройка: `rclone config` → положить `rclone.conf` в `deploy/rclone/`,
   указать `BACKUP_REMOTE` в `.env`. Без этого копии лежат только на сервере.
