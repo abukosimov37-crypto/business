@@ -119,6 +119,19 @@ const paths = {
     </>
   ),
   undo: <path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />,
+  truck: (
+    <>
+      <path d="M3 6h11v10H3zM14 9h4l3 3v4h-7" />
+      <circle cx="7" cy="17.5" r="1.8" />
+      <circle cx="17" cy="17.5" r="1.8" />
+    </>
+  ),
+  history: (
+    <>
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
 } as const
 
 export type IconName = keyof typeof paths

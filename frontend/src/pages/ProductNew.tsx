@@ -81,7 +81,9 @@ export default function ProductNew() {
           setBusy(t('product.photosUploading', { done, total: files.length })),
         )
       }
-      navigate(`/stock/${created.id}`, { replace: true })
+      // Товар заводили из прихода — возвращаемся в приход и добавляем его туда
+      const back = params.get('back') === 'purchase' && created.variants[0]
+      navigate(back ? `/purchases/new?add=${encodeURIComponent(created.variants[0].barcode)}` : `/stock/${created.id}`, { replace: true })
     } catch (err) {
       // Товар уже создан, а фото не загрузилось — открываем карточку, там можно добавить снова
       if (created) navigate(`/stock/${created.id}`, { replace: true })

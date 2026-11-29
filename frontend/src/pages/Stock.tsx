@@ -83,12 +83,20 @@ export default function Stock() {
     <main className="page">
       <header className="page-header">
         <h1 className="page-title">{t('stock.title')}</h1>
-        {can('product.edit') && (
-          <Button onClick={() => navigate('/stock/new')} aria-label={t('stock.addLong')}>
-            <Icon name="plus" size={20} />
-            {t('stock.add')}
-          </Button>
-        )}
+        <div className="row" style={{ flex: 'none', gap: 'var(--s-2)' }}>
+          {(can('purchase.create') || can('report.finance')) && (
+            <Button variant="secondary" onClick={() => navigate('/purchases')} aria-label={t('purchase.list')}>
+              <Icon name="truck" size={20} />
+              {t('purchase.short')}
+            </Button>
+          )}
+          {can('product.edit') && (
+            <Button onClick={() => navigate('/stock/new')} aria-label={t('stock.addLong')}>
+              <Icon name="plus" size={20} />
+              {t('stock.add')}
+            </Button>
+          )}
+        </div>
       </header>
 
       <div className="stock-tools">

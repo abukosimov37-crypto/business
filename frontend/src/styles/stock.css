@@ -364,3 +364,42 @@
 .cost-line > span {
   white-space: nowrap;
 }
+.purchase-line {
+  align-items: flex-start;
+}
+.purchase-line-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-2);
+  align-items: flex-start;
+}
+.purchase-total {
+  padding: var(--s-2) var(--s-4);
+}
+.purchase-total > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-2) 0;
+}
+.purchase-total > div + div {
+  border-top: 1px solid var(--border);
+}
+.purchase-total span {
+  color: var(--text-2);
+}
+.scan-modal {
+  z-index: 60;
+}
+.move-delta {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 44px;
+  text-align: right;
+}
+.move-plus {
+  color: var(--success);
+}
+.move-minus {
+  color: var(--danger);
+}

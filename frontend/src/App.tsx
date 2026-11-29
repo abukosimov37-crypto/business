@@ -13,12 +13,19 @@ import ProductDetail from './pages/ProductDetail'
 import ProductNew from './pages/ProductNew'
 import Labels from './pages/Labels'
 import Sales from './pages/Sales'
+import Purchases, { PurchaseDetail } from './pages/Purchases'
+import PurchaseNew from './pages/PurchaseNew'
 // Сканер (ZXing ~400 КБ) грузится отдельно, только когда нужен
 const Scanner = lazy(() => import('./pages/Scanner'))
 
 function RequirePerm({ perm, children }: { perm: string; children: ReactNode }) {
   const { can } = useAuth()
   return can(perm) ? children : <Navigate to="/" replace />
+}
+
+function RequireAny({ perms, children }: { perms: string[]; children: ReactNode }) {
+  const { can } = useAuth()
+  return perms.some(can) ? children : <Navigate to="/" replace />
 }
 
 function Home() {
@@ -39,6 +46,9 @@ export default function App() {
       <Route element={<Shell />}>
         <Route index element={<Home />} />
         <Route path="scanner" element={<RequirePerm perm="scan"><Suspense fallback={<div className="scanner" />}><Scanner /></Suspense></RequirePerm>} />
+        <Route path="purchases" element={<RequireAny perms={['purchase.create', 'report.finance']}><Purchases /></RequireAny>} />
+        <Route path="purchases/new" element={<RequirePerm perm="purchase.create"><PurchaseNew /></RequirePerm>} />
+        <Route path="purchases/:id" element={<RequireAny perms={['purchase.create', 'report.finance']}><PurchaseDetail /></RequireAny>} />
         <Route path="sales" element={<RequirePerm perm="sale.create"><Sales /></RequirePerm>} />
         <Route path="stock" element={<RequirePerm perm="product.view"><Stock /></RequirePerm>} />
         <Route path="stock/new" element={<RequirePerm perm="product.edit"><ProductNew /></RequirePerm>} />

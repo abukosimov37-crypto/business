@@ -236,6 +236,7 @@ class Purchase(Timestamped, Base):
     note: Mapped[str] = mapped_column(Text, default="", server_default="")
 
     items: Mapped[list[PurchaseItem]] = relationship(back_populates="purchase")
+    author: Mapped[User] = relationship(foreign_keys=[created_by])
 
 
 class PurchaseItem(Base):
@@ -249,6 +250,7 @@ class PurchaseItem(Base):
     unit_price_minor: Mapped[int] = mapped_column(BigInteger)  # в валюте прихода
 
     purchase: Mapped[Purchase] = relationship(back_populates="items")
+    variant: Mapped[Variant] = relationship()
 
 
 # ------------------------------------------------------------------ продажи

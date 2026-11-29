@@ -4,11 +4,12 @@ import { api } from '../api/client'
 import type { Photo, Product, ProductsMeta, Variant } from '../api/types'
 import { uploadPhotos } from '../api/products'
 import { useAuth } from '../auth/AuthContext'
-import { useI18n } from '../i18n'
+import { useI18n, type MessageKey } from '../i18n'
 import { Icon } from '../components/Icon'
 import { Alert, Button, Sheet, TextField, useErrorText } from '../components/ui'
 import { ProductImage, StockBadge } from '../components/product'
 import { formatMoney, moneyInput, parseMoney } from '../lib/money'
+import { fmtDateTime } from '../lib/time'
 
 const LOW = 2
 
@@ -382,6 +383,79 @@ function VariantSheet({
           {t('product.save')}
         </Button>
       </form>
+      {!isNew && <Movements variant={variant} onChanged={onSaved} />}
     </Sheet>
+  )
+}
+
+type Move = { id: number; at: string; delta: number; stock_after: number; kind: string; reason: string; user_name: string | null }
+
+function Movements({ variant, onChanged }: { variant: Variant; onChanged: () => void }) {
+  const { t } = useI18n()
+  const { can } = useAuth()
+  const errorText = useErrorText()
+  const [moves, setMoves] = useState<Move[] | null>(null)
+  const [delta, setDelta] = useState('')
+  const [reason, setReason] = useState('')
+  const [open, setOpen] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    api<{ items: Move[] }>(`/api/variants/${variant.id}/movements?limit=20`).then((r) => setMoves(r.items)).catch(() => setMoves([]))
+  }, [variant.id])
+
+  async function adjust(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    const n = Number(delta.replace('−', '-').replace(/\s/g, ''))
+    if (!Number.isInteger(n) || n === 0) return setError(t('move.badDelta'))
+    setBusy(true)
+    try {
+      await api(`/api/variants/${variant.id}/adjust`, { method: 'POST', body: JSON.stringify({ delta: n, reason: reason.trim() }) })
+      onChanged()
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="stack" style={{ marginTop: 'var(--s-6)' }}>
+      <div className="row" style={{ alignItems: 'center' }}>
+        <h3 className="section-title" style={{ padding: 0 }}>{t('move.title')}</h3>
+        {can('stock.adjust') && !open && (
+          <Button type="button" variant="ghost" style={{ flex: 'none' }} onClick={() => setOpen(true)}>{t('move.adjust')}</Button>
+        )}
+      </div>
+      {open && (
+        <form className="card stack" style={{ padding: 'var(--s-4)' }} onSubmit={adjust}>
+          <div className="grid-2">
+            <TextField label={t('move.delta')} value={delta} inputMode="text" onChange={(e) => setDelta(e.target.value.replace(/[^0-9+\-−]/g, ''))} />
+            <TextField label={t('move.reason')} value={reason} placeholder={t('move.reasonHint')} onChange={(e) => setReason(e.target.value)} />
+          </div>
+          {error && <Alert>{error}</Alert>}
+          <Button type="submit" loading={busy} disabled={!delta || reason.trim().length < 3}>{t('product.save')}</Button>
+        </form>
+      )}
+      {moves === null && <div className="skeleton" style={{ height: 80 }} />}
+      {moves?.length === 0 && <p className="list-item-sub">{t('move.empty')}</p>}
+      {moves && moves.length > 0 && (
+        <ul className="list card">
+          {moves.map((m) => (
+            <li key={m.id} className="list-item">
+              <span className="list-item-body">
+                <span style={{ display: 'block', fontWeight: 500 }}>{t(`move.kind.${m.kind}` as MessageKey)}</span>
+                <span className="list-item-sub">{fmtDateTime.format(new Date(m.at))}{m.user_name && ` · ${m.user_name}`}</span>
+                {m.kind === 'adjustment' && m.reason && <span className="list-item-sub" style={{ display: 'block' }}>{m.reason}</span>}
+              </span>
+              <span className={`move-delta ${m.delta > 0 ? 'move-plus' : 'move-minus'}`}>{m.delta > 0 ? `+${m.delta}` : `−${-m.delta}`}</span>
+              <span className="list-item-sub" style={{ minWidth: 44, textAlign: 'right' }}>= {m.stock_after}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
