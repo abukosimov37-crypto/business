@@ -320,9 +320,15 @@ class Order(Timestamped, Base):
     )
     sale_id: Mapped[int | None] = mapped_column(ForeignKey("sales.id"), unique=True)
     comment: Mapped[str] = mapped_column(Text, default="", server_default="")
+    # Защита от двойной отправки формы и ограничение заказов с одного адреса
+    client_token: Mapped[uuid.UUID | None] = mapped_column(Uuid, unique=True)
+    ip: Mapped[str | None] = mapped_column(String(64), index=True)
+    status_changed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+    sale: Mapped[Sale | None] = relationship()
 
 
 # ------------------------------------------------------------- бухгалтерия

@@ -146,6 +146,15 @@ const paths = {
       <path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10" />
     </>
   ),
+  filter: <path d="M4 6h16M7 12h10M10 18h4" />,
+  minus: <path d="M5 12h14" />,
+  phone: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1Z" />,
+  pin: (
+    <>
+      <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" />
+      <circle cx="12" cy="9.5" r="2.5" />
+    </>
+  ),
 } as const
 
 export type IconName = keyof typeof paths

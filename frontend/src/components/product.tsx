@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Icon } from './Icon'
 
 /** Фото товара: ленивая загрузка, плавное появление, заглушка без фото */
-export function ProductImage({ src, alt, className = '' }: { src?: string; alt: string; className?: string }) {
+export function ProductImage({ src, alt, className = '', eager }: { src?: string; alt: string; className?: string; eager?: boolean }) {
   const [loaded, setLoaded] = useState(false)
   const [failed, setFailed] = useState(false)
   return (
@@ -11,7 +11,8 @@ export function ProductImage({ src, alt, className = '' }: { src?: string; alt: 
         <img
           src={src}
           alt={alt}
-          loading="lazy"
+          loading={eager ? 'eager' : 'lazy'}
+          fetchPriority={eager ? 'high' : 'auto'}
           decoding="async"
           className={loaded ? 'loaded' : ''}
           onLoad={() => setLoaded(true)}

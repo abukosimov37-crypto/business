@@ -50,7 +50,9 @@ def list_permissions(_: UserManager) -> list[dict]:
 
 @router.get("/users", response_model=list[UserOut])
 def list_users(db: DB, _: UserManager) -> list[User]:
-    return list(db.scalars(select(User).order_by(User.id)).all())
+    from app.seed import SITE_LOGIN
+
+    return list(db.scalars(select(User).where(User.login != SITE_LOGIN).order_by(User.id)).all())
 
 
 @router.post("/users", response_model=UserOut, status_code=status.HTTP_201_CREATED)

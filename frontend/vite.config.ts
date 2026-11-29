@@ -13,13 +13,15 @@ export default defineConfig({
     ...(useHttps ? [basicSsl()] : []),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      // Регистрируем вручную только в приложении сотрудников (StaffApp)
+      injectRegister: false,
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'robots.txt'],
       manifest: {
         name: 'Учёт магазина',
         short_name: 'Магазин',
         description: 'Учёт продаж и склада',
         lang: 'ru',
-        start_url: '/',
+        start_url: '/login',
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',

@@ -496,3 +496,14 @@ button.list-item:active {
   -webkit-text-fill-color: var(--text-2);
   opacity: 1;
 }
+/* Кнопка-ссылка: цвета кнопки важнее цвета ссылки */
+a.btn {
+  text-decoration: none;
+}
+a.btn-primary,
+a.btn-primary.list-link {
+  color: var(--on-accent);
+}
+a.btn-secondary.list-link {
+  color: var(--text);
+}

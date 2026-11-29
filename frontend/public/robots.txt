@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /shop
+Disallow: /api/
+Disallow: /media/
+Disallow: /login

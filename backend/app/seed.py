@@ -43,7 +43,26 @@ def sync_roles(db: Session) -> None:
             db.flush()
             audit(db, user_id=None, action="role_permissions_sync", entity="role",
                   entity_id=code, old={"permissions": old}, new={"permissions": new})
+    db.flush()
+    site_user(db)
     db.commit()
+
+
+SITE_LOGIN = "__site__"
+
+
+def site_user(db: Session) -> User:
+    """Служебный «продавец» для заказов с сайта. Войти под ним нельзя (заблокирован)."""
+    import secrets
+
+    u = db.scalar(select(User).where(User.login == SITE_LOGIN))
+    if u is None:
+        role = db.scalar(select(Role).where(Role.code == "seller"))
+        u = User(login=SITE_LOGIN, full_name="Сайт", role=role, is_active=False,
+                 password_hash=hash_password(secrets.token_urlsafe(32)))
+        db.add(u)
+        db.flush()
+    return u
 
 
 def create_user(db: Session, login: str, full_name: str, role_code: str, password: str) -> User:
