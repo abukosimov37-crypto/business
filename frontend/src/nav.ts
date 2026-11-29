@@ -10,5 +10,5 @@ export const TABS: Tab[] = [
   { to: '/stock', label: 'nav.stock', icon: 'box', perm: 'product.view', match: ['/labels', '/purchases'] },
   { to: '/orders', label: 'nav.orders', icon: 'bag', perm: 'order.manage' },
   { to: '/reports', label: 'nav.reports', icon: 'chart', perm: 'report.sales' },
-  { to: '/profile', label: 'nav.profile', icon: 'user', match: ['/users'] },
+  { to: '/profile', label: 'nav.profile', icon: 'user', match: ['/users', '/notifications'] },
 ]

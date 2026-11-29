@@ -193,6 +193,17 @@ def products_meta(db: DB, _: Viewer) -> dict:
     return {"brands": list(brands), "categories": list(cats), "low_stock": LOW_STOCK}
 
 
+@router.get("/catalog/offline")
+def offline_catalog(db: DB, user: Scanner) -> dict:
+    """Весь справочник (без архива) — телефон кэширует его, чтобы сканер работал без сети."""
+    rows = db.scalars(
+        select(Product).where(Product.archived.is_(False))
+        .options(selectinload(Product.variants), selectinload(Product.photos))
+        .order_by(Product.id)
+    ).all()
+    return {"items": [product_out(p, user) for p in rows]}
+
+
 @router.get("/products/{product_id}")
 def get_product(product_id: int, db: DB, user: Viewer) -> dict:
     return product_out(_load(db, product_id), user)

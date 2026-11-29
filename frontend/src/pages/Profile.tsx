@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { useI18n, type MessageKey } from '../i18n'
 import { api } from '../api/client'
+import { pendingOf, useOfflineQueue } from '../offline/queue'
+import { fmtDateTime } from '../lib/time'
 import { Icon } from '../components/Icon'
 import { Alert, Button, Sheet, TextField, initials, useErrorText } from '../components/ui'
 
@@ -10,6 +12,7 @@ export default function Profile() {
   const { me, logout, can } = useAuth()
   const { t } = useI18n()
   const [pwOpen, setPwOpen] = useState(false)
+  const q = useOfflineQueue()
   if (!me) return null
 
   return (
@@ -64,6 +67,15 @@ export default function Profile() {
               </li>
             )}
             <li>
+              <Link to="/notifications" className="list-item list-link">
+                <Icon name="bell" />
+                <span className="list-item-body">{t('notif.title')}</span>
+                <span className="chevron">
+                  <Icon name="chevronRight" size={20} />
+                </span>
+              </Link>
+            </li>
+            <li>
               <button className="list-item" onClick={() => setPwOpen(true)}>
                 <Icon name="key" />
                 <span className="list-item-body">{t('profile.changePassword')}</span>
@@ -75,7 +87,9 @@ export default function Profile() {
           </ul>
         </section>
 
-        <Button variant="danger" size="lg" block onClick={logout}>
+        {q.catalogAt && can('scan') && <p className="list-item-sub" style={{ textAlign: 'center' }}>{t('offline.catalogAt', { time: fmtDateTime.format(new Date(q.catalogAt)) })}</p>}
+
+        <Button variant="danger" size="lg" block onClick={() => { const n = pendingOf(me.id); if (!n || confirm(t('offline.logoutWarn', { n }))) logout() }}>
           <Icon name="logout" size={20} />
           {t('profile.logout')}
         </Button>

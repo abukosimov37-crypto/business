@@ -35,6 +35,19 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/media\//],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Фото-превью товаров — из кэша, чтобы были видны без сети
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/media/products/') && url.pathname.endsWith('_t.webp'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'thumbs', expiration: { maxEntries: 3000, maxAgeSeconds: 60 * 60 * 24 * 90 } },
+          },
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/media/products/'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'photos', expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 30 } },
+          },
+        ],
       },
     }),
   ],

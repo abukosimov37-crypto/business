@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api, ApiError, getTokens, loginRequest, logoutRequest, setOnLogout } from '../api/client'
+import { clearOffline, startOffline } from '../offline/queue'
 
 export type Me = {
   id: number
@@ -77,10 +78,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await logoutRequest()
+    await clearOffline()
     clear()
   }, [clear])
 
   const can = useCallback((perm: string) => !!me?.permissions.includes(perm), [me])
+
+  // Офлайн-очередь и справочник на телефоне — после входа
+  useEffect(() => {
+    if (me) startOffline(me.id, me.permissions.includes('scan'))
+  }, [me])
 
   const value = useMemo(() => ({ me, loading, login, logout, can }), [me, loading, login, logout, can])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

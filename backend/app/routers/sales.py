@@ -193,9 +193,40 @@ def cancel_sale(db: DB, sale_id: int, reason: str, user: User, request: Request 
     return s
 
 
+def _offline_rejected(db: DB, data: SaleIn, user: User, err: HTTPException) -> None:
+    """Продажа, сделанная без сети, не прошла: сообщаем продавцу и менеджерам (ТЗ, раздел 8)."""
+    from app.routers.notifications import managers, notify
+
+    db.rollback()
+    detail = err.detail if isinstance(err.detail, dict) else {}
+    names = []
+    for it in data.items:
+        v = db.get(Variant, it.variant_id)
+        if v is not None:
+            names.append(f"{v.product.name}, размер {v.size}")
+    what = "; ".join(names) or "товар"
+    t = _sold_at(data.sold_at)
+    when = t.astimezone(TZ).strftime("%d.%m %H:%M") if t else ""
+    reason = ("товар уже закончился на складе" if detail.get("code") == "insufficient_stock"
+              else "товар не найден")
+    notify(db, [user, *managers(db)], "offline_sale_rejected",
+           "Продажа без сети не записана",
+           f"{user.full_name}{', ' + when if when else ''}: {what} — {reason}.",
+           {"client_uuid": str(data.client_uuid) if data.client_uuid else None,
+            "seller_id": user.id, "items": [i.model_dump() for i in data.items],
+            "error": detail})
+    db.commit()
+
+
 @router.post("/sales", status_code=status.HTTP_201_CREATED)
 def post_sale(data: SaleIn, request: Request, response: Response, db: DB, user: Seller) -> dict:
-    sale, created = create_sale(db, data, user, SaleChannel.store, request)
+    offline = request.headers.get("x-offline-sync") == "1"
+    try:
+        sale, created = create_sale(db, data, user, SaleChannel.store, request)
+    except HTTPException as e:
+        if offline and e.status_code in (404, 409):
+            _offline_rejected(db, data, user, e)
+        raise
     db.commit()
     if not created:
         response.status_code = status.HTTP_200_OK  # повторная отправка той же продажи

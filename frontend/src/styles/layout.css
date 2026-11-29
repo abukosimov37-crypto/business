@@ -172,3 +172,58 @@
   place-items: center;
   color: var(--text-3);
 }
+
+/* ------------------------------------------------------------ плашки сверху */
+.top-pills {
+  position: fixed;
+  /* выше карточек (50), ниже камеры прихода (60) */
+  z-index: 55;
+  top: calc(env(safe-area-inset-top) + var(--s-2));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--s-2);
+  pointer-events: none;
+}
+.pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 var(--s-3);
+  border: 0;
+  border-radius: var(--r-full);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: var(--shadow-lg);
+  animation: fade-in var(--dur) var(--ease);
+}
+.pill-dark {
+  background: var(--text);
+  color: var(--bg);
+}
+.pill-warning {
+  background: #ffb340;
+  color: #111113;
+}
+.pill-danger {
+  background: var(--danger);
+  color: #fff;
+}
+.notif-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  align-self: flex-start;
+  margin-top: 8px;
+}
+.notif-unread .notif-dot {
+  background: var(--danger);
+}
+/* на экране сканера — под шапкой с кнопками */
+.top-pills-low {
+  top: calc(env(safe-area-inset-top) + 68px);
+}

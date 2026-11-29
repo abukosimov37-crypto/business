@@ -388,6 +388,20 @@ class StockMovement(Timestamped, Base):
     purchase_id: Mapped[int | None] = mapped_column(ForeignKey("purchases.id"))
 
 
+class Notification(Timestamped, Base):
+    """Уведомления в приложении (например, продажа без сети не прошла при синхронизации)."""
+
+    __tablename__ = "notifications"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(32))
+    title: Mapped[str] = mapped_column(String(255))
+    body: Mapped[str] = mapped_column(Text, default="", server_default="")
+    data: Mapped[dict | None] = mapped_column(JSONB)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class AuditLog(Base):
     __tablename__ = "audit_log"
 
@@ -412,6 +426,7 @@ __all__ = [
     "Expense",
     "ExpenseCategory",
     "LoginAttempt",
+    "Notification",
     "Order",
     "OrderStatus",
     "Payment",

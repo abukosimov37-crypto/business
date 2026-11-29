@@ -1,4 +1,5 @@
-import { api } from './client'
+import { api, ApiError } from './client'
+import { enqueueSale } from '../offline/queue'
 
 export type SaleItem = {
   id: number
@@ -35,13 +36,29 @@ export function newClientUuid(): string {
   )
 }
 
-/** Продажа одной пары. client_uuid защищает от двойной записи при повторе запроса */
-export function sellNow(variantId: number, priceMinor?: number) {
-  return api<SaleResult>('/api/sales', {
-    method: 'POST',
-    body: JSON.stringify({
-      client_uuid: newClientUuid(),
-      items: [{ variant_id: variantId, quantity: 1, ...(priceMinor !== undefined ? { price_minor: priceMinor } : {}) }],
-    }),
-  })
+export type SellOutcome = { kind: 'online'; sale: SaleResult } | { kind: 'queued'; total_minor: number }
+
+/**
+ * Продажа одной пары. Нет сети — продажа сохраняется на телефоне и уйдёт позже.
+ * client_uuid защищает от двойной записи, если ответ сервера потерялся.
+ */
+export async function sellNow(
+  ownerId: number,
+  v: { id: number; price_minor: number; size: string },
+  productName: string,
+  priceMinor?: number,
+): Promise<SellOutcome> {
+  const payload = {
+    client_uuid: newClientUuid(),
+    items: [{ variant_id: v.id, quantity: 1, ...(priceMinor !== undefined ? { price_minor: priceMinor } : {}) }],
+    sold_at: new Date().toISOString(),
+  }
+  try {
+    return { kind: 'online', sale: await api<SaleResult>('/api/sales', { method: 'POST', body: JSON.stringify(payload) }) }
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.code !== 'network') throw e
+    const total = priceMinor ?? v.price_minor
+    await enqueueSale({ client_uuid: payload.client_uuid, payload, owner_id: ownerId, label: `${productName} · ${v.size}`, total_minor: total })
+    return { kind: 'queued', total_minor: total }
+  }
 }

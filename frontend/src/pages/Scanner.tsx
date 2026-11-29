@@ -10,15 +10,16 @@ import { Alert, Button, TextField, useErrorText } from '../components/ui'
 import { ProductImage } from '../components/product'
 import { formatMoney, moneyInput, parseMoney } from '../lib/money'
 import { beep, startScanner, type ScanHandle } from '../lib/scanner'
-import { sellNow, type SaleResult } from '../api/sales'
+import { sellNow, type SellOutcome } from '../api/sales'
+import { findOffline } from '../offline/queue'
 
-type Found = { variant: Variant; product: Product }
+type Found = { variant: Variant; product: Product; offline?: boolean }
 type State =
   | { kind: 'idle' }
   | { kind: 'loading'; code: string }
   | { kind: 'found'; code: string; data: Found }
-  | { kind: 'missing'; code: string }
-  | { kind: 'sold'; data: Found; sale: SaleResult }
+  | { kind: 'missing'; code: string; offline?: boolean }
+  | { kind: 'sold'; data: Found; sale: SellOutcome }
   | { kind: 'error'; code: string; message: string }
 
 const SOUND_KEY = 'scanner.sound'
@@ -55,7 +56,12 @@ export default function Scanner() {
       setState({ kind: 'found', code, data })
     } catch (e) {
       if (e instanceof ApiError && e.code === 'barcode_not_found') setState({ kind: 'missing', code })
-      else setState({ kind: 'error', code, message: e instanceof ApiError ? e.code : 'unknown' })
+      else if (e instanceof ApiError && e.code === 'network') {
+        // Нет сети — ищем в справочнике, сохранённом на телефоне
+        const local = await findOffline(code)
+        if (local) setState({ kind: 'found', code, data: { ...local, offline: true } })
+        else setState({ kind: 'missing', code, offline: true })
+      } else setState({ kind: 'error', code, message: e instanceof ApiError ? e.code : 'unknown' })
     }
   }, [])
 
@@ -201,11 +207,11 @@ function ResultSheet({
 }: {
   state: Exclude<State, { kind: 'idle' }>
   onClose: () => void
-  onSold: (data: Found, sale: SaleResult) => void
+  onSold: (data: Found, sale: SellOutcome) => void
   onSwitch: (data: Found) => void
 }) {
   const { t } = useI18n()
-  const { can } = useAuth()
+  const { can, me } = useAuth()
   const navigate = useNavigate()
   const errorText = useErrorText()
   const [priceEdit, setPriceEdit] = useState<string | null>(null)
@@ -234,7 +240,7 @@ function ResultSheet({
     }
     setSelling(true)
     try {
-      const sale = await sellNow(data.variant.id, price)
+      const sale = await sellNow(me!.id, data.variant, data.product.name, price)
       onSold({ ...data, variant: { ...data.variant, stock: data.variant.stock - 1 } }, sale)
     } catch (err) {
       setError(errorText(err))
@@ -260,10 +266,10 @@ function ResultSheet({
       <div className="stack">
         <div className="result-empty">
           <span className="empty-icon"><Icon name="search" size={30} /></span>
-          <p className="empty-title">{t('scanner.notFound')}</p>
+          <p className="empty-title">{state.offline ? t('offline.notInCache') : t('scanner.notFound')}</p>
           <p className="mono list-item-sub">{state.code}</p>
         </div>
-        {can('product.edit') && (
+        {can('product.edit') && !state.offline && (
           <Button size="lg" block onClick={() => navigate(`/stock/new?barcode=${encodeURIComponent(state.code)}`)}>
             <Icon name="plus" size={20} />
             {t('scanner.addToCatalog')}
@@ -287,9 +293,10 @@ function ResultSheet({
           <span className="sold-check" aria-hidden="true">
             <svg viewBox="0 0 52 52" width="72" height="72"><circle cx="26" cy="26" r="24" /><path d="M15 27l7 7 15-15" /></svg>
           </span>
-          <p className="sold-title" role="status">{t('scanner.sold')}</p>
+          <p className="sold-title" role="status">{sale.kind === 'queued' ? t('offline.soldQueued') : t('scanner.sold')}</p>
+          {sale.kind === 'queued' && <p className="badge badge-warning">{t('offline.willSend')}</p>}
           <p className="list-item-sub">
-            {data.product.name} · {data.variant.size} · <b className="money">{formatMoney(sale.total_minor)}</b>
+            {data.product.name} · {data.variant.size} · <b className="money">{formatMoney(sale.kind === 'online' ? sale.sale.total_minor : sale.total_minor)}</b>
           </p>
           <p className="list-item-sub">{t('scanner.left', { n: Math.max(0, data.variant.stock) })}</p>
         </div>
@@ -304,11 +311,12 @@ function ResultSheet({
     body = (
       <form className="stack" onSubmit={(e) => sell(state.data, e)}>
         <div className="result-row">
-          <ProductImage src={p.photos[0]?.url} alt={p.name} className="result-photo" />
+          <ProductImage src={p.photos[0]?.thumb_url} alt={p.name} className="result-photo" />
           <div className="result-info">
             <p className="result-name">{p.name}</p>
             <p className="list-item-sub">{[p.brand, `${t('product.size')} ${v.size}`].filter(Boolean).join(' · ')}</p>
             <p className="result-price money">{formatMoney(v.price_minor)}</p>
+            {state.data.offline && <span className="badge badge-warning" style={{ alignSelf: 'flex-start' }}>{t('offline.fromCache')}</span>}
           </div>
         </div>
         <div className="result-stats">

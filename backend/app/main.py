@@ -7,7 +7,7 @@ from sqlalchemy import text
 
 from app.config import get_settings
 from app.db import engine
-from app.routers import auth, products, purchases, sales, users
+from app.routers import auth, notifications, products, purchases, sales, users
 
 settings = get_settings()
 
@@ -32,6 +32,7 @@ app.include_router(users.router)
 app.include_router(products.router)
 app.include_router(sales.router)
 app.include_router(purchases.router)
+app.include_router(notifications.router)
 
 Path(settings.media_dir).mkdir(parents=True, exist_ok=True)
 app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { TABS } from '../nav'
+import OfflineBar from '../components/OfflineBar'
 import { useAuth } from '../auth/AuthContext'
 import { useI18n } from '../i18n'
 
@@ -29,11 +30,7 @@ export default function Shell() {
 
   return (
     <div className="app">
-      {!online && (
-        <div className="offline-pill" role="status">
-          {t('profile.offline')}
-        </div>
-      )}
+      <OfflineBar online={online} lowered={pathname === '/scanner'} />
       <Outlet />
       <nav className={`tabbar${pathname === '/scanner' ? ' tabbar-dark' : ''}`} aria-label="Main">
         <div className="tabbar-inner">
