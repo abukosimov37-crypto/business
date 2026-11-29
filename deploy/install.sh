@@ -28,7 +28,8 @@ apt-get install -y -qq ca-certificates curl git openssl dnsutils >/dev/null
 if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1; then
   curl -fsSL https://get.docker.com | sh >/dev/null
 fi
-systemctl enable --now docker >/dev/null
+systemctl enable --now docker >/dev/null 2>&1 || service docker start >/dev/null 2>&1 || true
+docker info >/dev/null 2>&1 || die "Docker не запустился"
 docker compose version
 
 say "2/6 Настраиваю защиту сервера (firewall)"
