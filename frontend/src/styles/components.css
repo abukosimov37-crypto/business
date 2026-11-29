@@ -488,3 +488,11 @@ button.list-item:active {
 .avatar[data-inactive] {
   opacity: 0.4;
 }
+.input:disabled,
+.select:disabled {
+  background: var(--surface-2);
+  color: var(--text-2);
+  border-color: transparent;
+  -webkit-text-fill-color: var(--text-2);
+  opacity: 1;
+}

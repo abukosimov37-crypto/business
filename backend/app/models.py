@@ -26,6 +26,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
     Uuid,
     func,
 )
@@ -171,6 +172,8 @@ class Product(Timestamped, Base):
     category: Mapped[str] = mapped_column(String(128), default="", server_default="", index=True)
     description: Mapped[str] = mapped_column(Text, default="", server_default="")
     is_published: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    # Товар не удаляется (на него ссылаются продажи) — только архивируется
+    archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
     photos: Mapped[list[ProductPhoto]] = relationship(
         back_populates="product", order_by="ProductPhoto.position", cascade="all, delete-orphan"
@@ -186,6 +189,7 @@ class ProductPhoto(Timestamped, Base):
         ForeignKey("products.id", ondelete="CASCADE"), index=True
     )
     url: Mapped[str] = mapped_column(String(512))  # в БД только ссылка на файл
+    thumb_url: Mapped[str] = mapped_column(String(512), default="", server_default="")
     position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     product: Mapped[Product] = relationship(back_populates="photos")
@@ -197,6 +201,7 @@ class Variant(Timestamped, Base):
         CheckConstraint("stock >= 0", name="variants_stock_non_negative"),
         CheckConstraint("price_minor >= 0", name="variants_price_non_negative"),
         CheckConstraint("cost_minor >= 0", name="variants_cost_non_negative"),
+        UniqueConstraint("product_id", "size", name="variants_product_size_unique"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

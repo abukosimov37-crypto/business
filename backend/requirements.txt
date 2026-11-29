@@ -8,3 +8,4 @@ PyJWT==2.15.1
 pydantic==2.14.4
 pydantic-settings==2.16.3
 python-multipart
+Pillow==12.3.0

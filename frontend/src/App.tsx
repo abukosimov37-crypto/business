@@ -8,6 +8,10 @@ import { TABS } from './nav'
 import Stub from './pages/Stub'
 import Profile from './pages/Profile'
 import Users from './pages/Users'
+import Stock from './pages/Stock'
+import ProductDetail from './pages/ProductDetail'
+import ProductNew from './pages/ProductNew'
+import Labels from './pages/Labels'
 
 function RequirePerm({ perm, children }: { perm: string; children: ReactNode }) {
   const { can } = useAuth()
@@ -32,7 +36,10 @@ export default function App() {
       <Route element={<Shell />}>
         <Route index element={<Home />} />
         <Route path="scanner" element={<RequirePerm perm="scan"><Stub title="nav.scanner" text="stub.scanner" icon="scan" /></RequirePerm>} />
-        <Route path="stock" element={<RequirePerm perm="product.view"><Stub title="nav.stock" text="stub.stock" icon="box" /></RequirePerm>} />
+        <Route path="stock" element={<RequirePerm perm="product.view"><Stock /></RequirePerm>} />
+        <Route path="stock/new" element={<RequirePerm perm="product.edit"><ProductNew /></RequirePerm>} />
+        <Route path="stock/:id" element={<RequirePerm perm="product.view"><ProductDetail /></RequirePerm>} />
+        <Route path="labels/:productId" element={<RequirePerm perm="product.view"><Labels /></RequirePerm>} />
         <Route path="orders" element={<RequirePerm perm="order.manage"><Stub title="nav.orders" text="stub.orders" icon="bag" /></RequirePerm>} />
         <Route path="reports" element={<RequirePerm perm="report.sales"><Stub title="nav.reports" text="stub.reports" icon="chart" /></RequirePerm>} />
         <Route path="profile" element={<Profile />} />

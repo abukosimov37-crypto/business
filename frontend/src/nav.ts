@@ -7,7 +7,7 @@ export type Tab = { to: string; label: MessageKey; icon: IconName; perm?: string
 // Вкладки показываются только при наличии права (сервер всё равно проверяет сам)
 export const TABS: Tab[] = [
   { to: '/scanner', label: 'nav.scanner', icon: 'scan', perm: 'scan' },
-  { to: '/stock', label: 'nav.stock', icon: 'box', perm: 'product.view' },
+  { to: '/stock', label: 'nav.stock', icon: 'box', perm: 'product.view', match: ['/labels'] },
   { to: '/orders', label: 'nav.orders', icon: 'bag', perm: 'order.manage' },
   { to: '/reports', label: 'nav.reports', icon: 'chart', perm: 'report.sales' },
   { to: '/profile', label: 'nav.profile', icon: 'user', match: ['/users'] },
