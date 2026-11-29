@@ -1,0 +1,13 @@
+.env
+!.env.example
+node_modules/
+dist/
+dev-dist/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+backend/media/
+deploy/rclone/*
+!deploy/rclone/.gitkeep
+*.tsbuildinfo

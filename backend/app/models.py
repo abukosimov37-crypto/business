@@ -1,0 +1,425 @@
+"""Схема базы данных (раздел 6 ТЗ).
+
+Правила:
+* Все денежные суммы — целые числа в минимальных единицах (дирамы, центы, фэни).
+  Поля с суффиксом ``_minor``.
+* Остаток не может быть отрицательным — это дополнительно проверяется в БД (CHECK).
+* Продажи не удаляются, только меняют статус.
+"""
+
+from __future__ import annotations
+
+import enum
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    Uuid,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+
+
+def _enum(e: type[enum.Enum], name: str) -> Enum:
+    # Храним значения (а не имена) enum'ов как строки PostgreSQL ENUM
+    return Enum(e, name=name, values_callable=lambda x: [m.value for m in x])
+
+
+class Timestamped:
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+# ---------------------------------------------------------------- перечисления
+
+
+class SaleChannel(enum.StrEnum):
+    store = "store"
+    online = "online"
+
+
+class SaleStatus(enum.StrEnum):
+    completed = "completed"
+    cancelled = "cancelled"
+
+
+class OrderStatus(enum.StrEnum):
+    new = "new"
+    assembled = "assembled"
+    delivered = "delivered"  # выдан или доставлен
+    paid = "paid"
+    cancelled = "cancelled"
+
+
+class Currency(enum.StrEnum):
+    TJS = "TJS"
+    USD = "USD"
+    CNY = "CNY"
+
+
+class StockMovementKind(enum.StrEnum):
+    purchase = "purchase"
+    sale = "sale"
+    cancel = "cancel"
+    adjustment = "adjustment"
+    initial = "initial"
+
+
+class ExpenseCategory(enum.StrEnum):
+    rent = "rent"
+    salary = "salary"
+    other = "other"
+
+
+# ---------------------------------------------------------- пользователи/права
+
+
+class Role(Base):
+    __tablename__ = "roles"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True)
+    name: Mapped[str] = mapped_column(String(64))
+
+    permissions: Mapped[list[Permission]] = relationship(
+        secondary="role_permissions", lazy="selectin"
+    )
+
+
+class Permission(Base):
+    __tablename__ = "permissions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(64), unique=True)
+    description: Mapped[str] = mapped_column(String(255), default="")
+
+
+class RolePermission(Base):
+    __tablename__ = "role_permissions"
+
+    role_id: Mapped[int] = mapped_column(
+        ForeignKey("roles.id", ondelete="CASCADE"), primary_key=True
+    )
+    permission_id: Mapped[int] = mapped_column(
+        ForeignKey("permissions.id", ondelete="CASCADE"), primary_key=True
+    )
+
+
+class User(Timestamped, Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    login: Mapped[str] = mapped_column(String(64), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    full_name: Mapped[str] = mapped_column(String(128))
+    role_id: Mapped[int] = mapped_column(ForeignKey("roles.id"))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    # Увеличивается при смене пароля/роли/блокировке — все старые токены становятся недействительны
+    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+    role: Mapped[Role] = relationship(lazy="joined")
+
+    @property
+    def permission_codes(self) -> set[str]:
+        return {p.code for p in self.role.permissions}
+
+
+class RefreshToken(Timestamped, Base):
+    __tablename__ = "refresh_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class LoginAttempt(Timestamped, Base):
+    __tablename__ = "login_attempts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    login: Mapped[str] = mapped_column(String(64), index=True)
+    ip: Mapped[str] = mapped_column(String(64), index=True)
+    success: Mapped[bool] = mapped_column(Boolean)
+
+
+# ------------------------------------------------------------------- товары
+
+
+class Product(Timestamped, Base):
+    __tablename__ = "products"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(255))
+    brand: Mapped[str] = mapped_column(String(128), default="", server_default="", index=True)
+    category: Mapped[str] = mapped_column(String(128), default="", server_default="", index=True)
+    description: Mapped[str] = mapped_column(Text, default="", server_default="")
+    is_published: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+
+    photos: Mapped[list[ProductPhoto]] = relationship(
+        back_populates="product", order_by="ProductPhoto.position", cascade="all, delete-orphan"
+    )
+    variants: Mapped[list[Variant]] = relationship(back_populates="product")
+
+
+class ProductPhoto(Timestamped, Base):
+    __tablename__ = "product_photos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), index=True
+    )
+    url: Mapped[str] = mapped_column(String(512))  # в БД только ссылка на файл
+    position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+    product: Mapped[Product] = relationship(back_populates="photos")
+
+
+class Variant(Timestamped, Base):
+    __tablename__ = "variants"
+    __table_args__ = (
+        CheckConstraint("stock >= 0", name="variants_stock_non_negative"),
+        CheckConstraint("price_minor >= 0", name="variants_price_non_negative"),
+        CheckConstraint("cost_minor >= 0", name="variants_cost_non_negative"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), index=True)
+    barcode: Mapped[str] = mapped_column(String(64), unique=True)
+    barcode_generated: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )
+    size: Mapped[str] = mapped_column(String(16))
+    price_minor: Mapped[int] = mapped_column(BigInteger)  # цена продажи, дирамы
+    cost_minor: Mapped[int] = mapped_column(BigInteger, default=0)  # себестоимость, дирамы
+    stock: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+    product: Mapped[Product] = relationship(back_populates="variants")
+
+
+# ------------------------------------------------------------------ приход
+
+
+class Purchase(Timestamped, Base):
+    __tablename__ = "purchases"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    purchase_date: Mapped[date] = mapped_column(Date, server_default=func.current_date())
+    supplier: Mapped[str] = mapped_column(String(255), default="", server_default="")
+    currency: Mapped[Currency] = mapped_column(_enum(Currency, "currency"))
+    # курс: сколько сомони за 1 единицу валюты на день прихода
+    exchange_rate: Mapped[Decimal] = mapped_column(Numeric(18, 6))
+    # расходы на доставку — в валюте прихода, минимальные единицы
+    delivery_cost_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    note: Mapped[str] = mapped_column(Text, default="", server_default="")
+
+    items: Mapped[list[PurchaseItem]] = relationship(back_populates="purchase")
+
+
+class PurchaseItem(Base):
+    __tablename__ = "purchase_items"
+    __table_args__ = (CheckConstraint("quantity > 0", name="purchase_items_qty_positive"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    purchase_id: Mapped[int] = mapped_column(ForeignKey("purchases.id"), index=True)
+    variant_id: Mapped[int] = mapped_column(ForeignKey("variants.id"), index=True)
+    quantity: Mapped[int] = mapped_column(Integer)
+    unit_price_minor: Mapped[int] = mapped_column(BigInteger)  # в валюте прихода
+
+    purchase: Mapped[Purchase] = relationship(back_populates="items")
+
+
+# ------------------------------------------------------------------ продажи
+
+
+class Sale(Base):
+    __tablename__ = "sales"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Идентификатор, созданный на телефоне: повторная отправка не создаёт дубликат
+    client_uuid: Mapped[uuid.UUID | None] = mapped_column(Uuid, unique=True)
+    sold_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+    seller_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    channel: Mapped[SaleChannel] = mapped_column(_enum(SaleChannel, "sale_channel"))
+    status: Mapped[SaleStatus] = mapped_column(
+        _enum(SaleStatus, "sale_status"), default=SaleStatus.completed
+    )
+    note: Mapped[str] = mapped_column(Text, default="", server_default="")
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancelled_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    cancel_reason: Mapped[str | None] = mapped_column(Text)
+
+    items: Mapped[list[SaleItem]] = relationship(back_populates="sale")
+
+
+class SaleItem(Base):
+    __tablename__ = "sale_items"
+    __table_args__ = (CheckConstraint("quantity > 0", name="sale_items_qty_positive"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sale_id: Mapped[int] = mapped_column(ForeignKey("sales.id"), index=True)
+    variant_id: Mapped[int] = mapped_column(ForeignKey("variants.id"), index=True)
+    quantity: Mapped[int] = mapped_column(Integer)
+    price_minor: Mapped[int] = mapped_column(BigInteger)  # фактическая цена продажи за ед.
+    cost_minor: Mapped[int] = mapped_column(BigInteger)  # себестоимость на момент продажи
+
+    sale: Mapped[Sale] = relationship(back_populates="items")
+
+
+# ---------------------------------------------------------- заказы и клиенты
+
+
+class Customer(Timestamped, Base):
+    __tablename__ = "customers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(128))
+    phone: Mapped[str] = mapped_column(String(32), index=True)
+    address: Mapped[str] = mapped_column(Text, default="", server_default="")
+
+
+class Order(Timestamped, Base):
+    __tablename__ = "orders"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    customer_id: Mapped[int | None] = mapped_column(ForeignKey("customers.id"), index=True)
+    # Копия данных на момент заказа
+    customer_name: Mapped[str] = mapped_column(String(128))
+    phone: Mapped[str] = mapped_column(String(32))
+    address: Mapped[str] = mapped_column(Text)
+    status: Mapped[OrderStatus] = mapped_column(
+        _enum(OrderStatus, "order_status"), default=OrderStatus.new, index=True
+    )
+    sale_id: Mapped[int | None] = mapped_column(ForeignKey("sales.id"), unique=True)
+    comment: Mapped[str] = mapped_column(Text, default="", server_default="")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+# ------------------------------------------------------------- бухгалтерия
+
+
+class Expense(Timestamped, Base):
+    __tablename__ = "expenses"
+    __table_args__ = (CheckConstraint("amount_minor > 0", name="expenses_amount_positive"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    expense_date: Mapped[date] = mapped_column(Date, index=True)
+    category: Mapped[ExpenseCategory] = mapped_column(_enum(ExpenseCategory, "expense_category"))
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
+    comment: Mapped[str] = mapped_column(Text, default="", server_default="")
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+
+
+class Debt(Timestamped, Base):
+    """Заготовка: долги и рассрочка (реализация на этапе 9)."""
+
+    __tablename__ = "debts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    customer_id: Mapped[int | None] = mapped_column(ForeignKey("customers.id"))
+    sale_id: Mapped[int | None] = mapped_column(ForeignKey("sales.id"))
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
+    due_date: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(32), default="open", server_default="open")
+    comment: Mapped[str] = mapped_column(Text, default="", server_default="")
+
+
+class Payment(Timestamped, Base):
+    """Заготовка: оплаты (наличные, карта, перевод) — этап 9."""
+
+    __tablename__ = "payments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sale_id: Mapped[int | None] = mapped_column(ForeignKey("sales.id"))
+    debt_id: Mapped[int | None] = mapped_column(ForeignKey("debts.id"))
+    method: Mapped[str] = mapped_column(String(32))
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
+    paid_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+
+
+# ------------------------------------------------------------- журналы
+
+
+class StockMovement(Timestamped, Base):
+    __tablename__ = "stock_movements"
+    __table_args__ = (CheckConstraint("delta <> 0", name="stock_movements_delta_nonzero"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    variant_id: Mapped[int] = mapped_column(ForeignKey("variants.id"), index=True)
+    delta: Mapped[int] = mapped_column(Integer)
+    stock_after: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[StockMovementKind] = mapped_column(
+        _enum(StockMovementKind, "stock_movement_kind")
+    )
+    reason: Mapped[str] = mapped_column(Text, default="", server_default="")
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    sale_id: Mapped[int | None] = mapped_column(ForeignKey("sales.id"))
+    purchase_id: Mapped[int | None] = mapped_column(ForeignKey("purchases.id"))
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    action: Mapped[str] = mapped_column(String(64), index=True)
+    entity: Mapped[str] = mapped_column(String(64))
+    entity_id: Mapped[str | None] = mapped_column(String(64))
+    old_values: Mapped[dict | None] = mapped_column(JSONB)
+    new_values: Mapped[dict | None] = mapped_column(JSONB)
+    ip: Mapped[str | None] = mapped_column(String(64))
+
+
+__all__ = [
+    "AuditLog",
+    "Currency",
+    "Customer",
+    "Debt",
+    "Expense",
+    "ExpenseCategory",
+    "LoginAttempt",
+    "Order",
+    "OrderStatus",
+    "Payment",
+    "Permission",
+    "Product",
+    "ProductPhoto",
+    "Purchase",
+    "PurchaseItem",
+    "RefreshToken",
+    "Role",
+    "RolePermission",
+    "Sale",
+    "SaleChannel",
+    "SaleItem",
+    "SaleStatus",
+    "StockMovement",
+    "StockMovementKind",
+    "User",
+    "Variant",
+]

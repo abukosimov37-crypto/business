@@ -1,0 +1,44 @@
+import type { ReactNode } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { useAuth } from './auth/AuthContext'
+import { useI18n } from './i18n'
+import Login from './pages/Login'
+import Shell from './pages/Shell'
+import { TABS } from './nav'
+import Stub from './pages/Stub'
+import Profile from './pages/Profile'
+import Users from './pages/Users'
+
+function RequirePerm({ perm, children }: { perm: string; children: ReactNode }) {
+  const { can } = useAuth()
+  return can(perm) ? children : <Navigate to="/" replace />
+}
+
+function Home() {
+  const { can } = useAuth()
+  const first = TABS.find((tab) => !tab.perm || can(tab.perm))
+  return <Navigate to={first?.to ?? '/profile'} replace />
+}
+
+export default function App() {
+  const { me, loading } = useAuth()
+  const { t } = useI18n()
+
+  if (loading) return <div className="boot">{t('common.loading')}</div>
+  if (!me) return <Login />
+
+  return (
+    <Routes>
+      <Route element={<Shell />}>
+        <Route index element={<Home />} />
+        <Route path="scanner" element={<RequirePerm perm="scan"><Stub title="nav.scanner" text="stub.scanner" icon="scan" /></RequirePerm>} />
+        <Route path="stock" element={<RequirePerm perm="product.view"><Stub title="nav.stock" text="stub.stock" icon="box" /></RequirePerm>} />
+        <Route path="orders" element={<RequirePerm perm="order.manage"><Stub title="nav.orders" text="stub.orders" icon="bag" /></RequirePerm>} />
+        <Route path="reports" element={<RequirePerm perm="report.sales"><Stub title="nav.reports" text="stub.reports" icon="chart" /></RequirePerm>} />
+        <Route path="profile" element={<Profile />} />
+        <Route path="users" element={<RequirePerm perm="user.manage"><Users /></RequirePerm>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  )
+}
