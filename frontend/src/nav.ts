@@ -9,6 +9,6 @@ export const TABS: Tab[] = [
   { to: '/scanner', label: 'nav.scanner', icon: 'scan', perm: 'scan' },
   { to: '/stock', label: 'nav.stock', icon: 'box', perm: 'product.view', match: ['/labels', '/purchases'] },
   { to: '/orders', label: 'nav.orders', icon: 'bag', perm: 'order.manage' },
-  { to: '/reports', label: 'nav.reports', icon: 'chart', perm: 'report.sales' },
+  { to: '/reports', label: 'nav.reports', icon: 'chart', perm: 'report.sales', match: ['/expenses'] },
   { to: '/profile', label: 'nav.profile', icon: 'user', match: ['/users', '/notifications'] },
 ]

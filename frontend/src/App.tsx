@@ -14,6 +14,8 @@ import ProductNew from './pages/ProductNew'
 import Labels from './pages/Labels'
 import Sales from './pages/Sales'
 import Notifications from './pages/Notifications'
+import Reports from './pages/Reports'
+import Expenses from './pages/Expenses'
 import Purchases, { PurchaseDetail } from './pages/Purchases'
 import PurchaseNew from './pages/PurchaseNew'
 // Сканер (ZXing ~400 КБ) грузится отдельно, только когда нужен
@@ -56,7 +58,8 @@ export default function App() {
         <Route path="stock/:id" element={<RequirePerm perm="product.view"><ProductDetail /></RequirePerm>} />
         <Route path="labels/:productId" element={<RequirePerm perm="product.view"><Labels /></RequirePerm>} />
         <Route path="orders" element={<RequirePerm perm="order.manage"><Stub title="nav.orders" text="stub.orders" icon="bag" /></RequirePerm>} />
-        <Route path="reports" element={<RequirePerm perm="report.sales"><Stub title="nav.reports" text="stub.reports" icon="chart" /></RequirePerm>} />
+        <Route path="reports" element={<RequirePerm perm="report.sales"><Reports /></RequirePerm>} />
+        <Route path="expenses" element={<RequirePerm perm="report.finance"><Expenses /></RequirePerm>} />
         <Route path="profile" element={<Profile />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="users" element={<RequirePerm perm="user.manage"><Users /></RequirePerm>} />

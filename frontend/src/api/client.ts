@@ -139,3 +139,20 @@ export async function logoutRequest() {
     }
   }
 }
+
+/** Скачивание файла (Excel/PDF) с авторизацией. На iPhone откроется просмотр с «Поделиться» */
+export async function downloadFile(path: string, filename: string) {
+  // Убеждаемся, что токен свежий (при необходимости обновится)
+  await api('/api/auth/me')
+  const res = await rawFetch(path)
+  if (!res.ok) throw await parseError(res)
+  const blob = await res.blob()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 30_000)
+}
