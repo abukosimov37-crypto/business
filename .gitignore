@@ -11,3 +11,7 @@ backend/media/
 deploy/rclone/*
 !deploy/rclone/.gitkeep
 *.tsbuildinfo
+
+# резервные копии для ручной передачи
+*.zip
+*.bundle
