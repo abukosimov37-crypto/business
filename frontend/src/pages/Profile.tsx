@@ -66,6 +66,24 @@ export default function Profile() {
                 </Link>
               </li>
             )}
+            {can('audit.view') && (
+              <li>
+                <Link to="/audit" className="list-item list-link">
+                  <Icon name="history" />
+                  <span className="list-item-body">{t('audit.title')}</span>
+                  <span className="chevron"><Icon name="chevronRight" size={20} /></span>
+                </Link>
+              </li>
+            )}
+            {can('report.sales') && (
+              <li>
+                <Link to="/admin/sales" className="list-item list-link">
+                  <Icon name="receipt" />
+                  <span className="list-item-body">{t('nav.sales')}</span>
+                  <span className="chevron"><Icon name="chevronRight" size={20} /></span>
+                </Link>
+              </li>
+            )}
             <li>
               <Link to="/notifications" className="list-item list-link">
                 <Icon name="bell" />

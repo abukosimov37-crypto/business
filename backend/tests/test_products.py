@@ -241,3 +241,14 @@ def test_photo_delete_and_reorder(client, mgr):
     url = got["photos"][0]["url"]
     assert client.delete(f"/api/photos/{ids[-1]}", headers=mgr).status_code == 204
     assert not (Path(get_settings().media_dir) / url.removeprefix("/media/")).exists()
+
+
+def test_variant_table_with_totals(client, mgr, users):
+    create(client, mgr)
+    r = client.get("/api/variants", headers=mgr, params={"sort": "stock"}).json()
+    assert r["total"] == 2 and [i["size"] for i in r["items"]] == ["41", "42"]
+    assert r["summary"] == {"pairs": 3, "retail_minor": 135000, "cost_minor": 90000}
+    assert r["items"][1]["stock_cost_minor"] == 90000
+    seller = auth_headers(client, "seller")
+    rs = client.get("/api/variants", headers=seller, params={"stock": "out"}).json()
+    assert rs["total"] == 1 and "cost" not in str(rs)

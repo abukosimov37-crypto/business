@@ -254,6 +254,7 @@ def list_sales(
     date_to: date | None = None,
     seller_id: int | None = None,
     status_: Annotated[SaleStatus | None, Query(alias="status")] = None,
+    channel: SaleChannel | None = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> dict:
@@ -269,6 +270,8 @@ def list_sales(
         q = q.where(Sale.seller_id == seller_id)
     if status_:
         q = q.where(Sale.status == status_)
+    if channel:
+        q = q.where(Sale.channel == channel)
     rows = db.scalars(
         q.order_by(Sale.sold_at.desc()).limit(limit).offset(offset).options(
             selectinload(Sale.items).selectinload(SaleItem.variant)

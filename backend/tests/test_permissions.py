@@ -193,3 +193,13 @@ def test_money_columns_are_integers(db):
         "WHERE table_schema='public' AND column_name LIKE '%\\_minor'")).all()
     assert cols, "денежные поля не найдены"
     assert {c.data_type for c in cols} == {"bigint"}, cols
+
+
+def test_audit_has_user_names_and_filters(client, users):
+    h = auth_headers(client, "owner")
+    client.post("/api/users", headers=h, json={"login": "newbie", "full_name": "Новичок",
+                                               "password": "pass-word-1", "role": "seller"})
+    rows = client.get("/api/audit", headers=h, params={"action": "user_create"}).json()
+    assert rows[0]["user_name"] == "Тест owner"
+    assert rows[0]["new_values"]["login"] == "newbie"
+    assert all(r["action"] == "user_create" for r in rows)

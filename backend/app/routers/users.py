@@ -129,20 +129,26 @@ def update_user(
     return user
 
 
-@router.get("/audit", response_model=list[AuditOut])
+@router.get("/audit")
 def list_audit(
     db: DB,
     _: Annotated[User, Depends(require(P.AUDIT_VIEW))],
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
     before_id: int | None = None,
     entity: str | None = None,
+    action: str | None = None,
     user_id: int | None = None,
-) -> list[AuditLog]:
-    q = select(AuditLog).order_by(AuditLog.id.desc()).limit(limit)
+) -> list[dict]:
+    """Журнал действий: кто, что, когда и какие значения изменил (новые сверху)."""
+    q = (select(AuditLog, User.full_name).outerjoin(User, User.id == AuditLog.user_id)
+         .order_by(AuditLog.id.desc()).limit(limit))
     if before_id:
         q = q.where(AuditLog.id < before_id)
     if entity:
         q = q.where(AuditLog.entity == entity)
+    if action:
+        q = q.where(AuditLog.action == action)
     if user_id:
         q = q.where(AuditLog.user_id == user_id)
-    return list(db.scalars(q).all())
+    return [{**AuditOut.model_validate(a).model_dump(mode="json"), "user_name": name}
+            for a, name in db.execute(q).all()]

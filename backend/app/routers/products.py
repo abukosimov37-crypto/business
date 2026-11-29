@@ -193,6 +193,51 @@ def products_meta(db: DB, _: Viewer) -> dict:
     return {"brands": list(brands), "categories": list(cats), "low_stock": LOW_STOCK}
 
 
+@router.get("/variants")
+def list_variants(
+    db: DB,
+    user: Viewer,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    stock: Literal["low", "out", "in"] | None = None,
+    sort: Literal["name", "stock", "price"] = "name",
+    limit: Annotated[int, Query(ge=1, le=500)] = 200,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> dict:
+    """Остатки построчно (размер = строка) — таблица для админ-панели."""
+    query = (select(Variant, Product).join(Product, Product.id == Variant.product_id)
+             .where(Product.archived.is_(False)))
+    if q:
+        like = f"%{q.strip()}%"
+        query = query.where(or_(Product.name.ilike(like), Product.brand.ilike(like),
+                                Variant.barcode == q.strip()))
+    if stock == "out":
+        query = query.where(Variant.stock == 0)
+    elif stock == "low":
+        query = query.where(Variant.stock > 0, Variant.stock <= LOW_STOCK)
+    elif stock == "in":
+        query = query.where(Variant.stock > 0)
+    total = db.scalar(select(func.count()).select_from(query.subquery()))
+    order = {"name": (Product.name, Variant.size), "stock": (Variant.stock, Product.name),
+             "price": (Variant.price_minor.desc(), Product.name)}[sort]
+    rows = db.execute(query.order_by(*order).limit(limit).offset(offset)).all()
+    show_cost = P.COST_VIEW in user.permission_codes
+    items = []
+    for v, p in rows:
+        d = {**variant_out(v, user), "name": p.name, "brand": p.brand, "category": p.category}
+        if show_cost:
+            d["stock_cost_minor"] = v.cost_minor * v.stock
+        items.append(d)
+    totals = db.execute(select(func.coalesce(func.sum(Variant.stock), 0),
+                               func.coalesce(func.sum(Variant.stock * Variant.price_minor), 0),
+                               func.coalesce(func.sum(Variant.stock * Variant.cost_minor), 0))
+                        .join(Product, Product.id == Variant.product_id)
+                        .where(Product.archived.is_(False))).one()
+    summary = {"pairs": int(totals[0]), "retail_minor": int(totals[1])}
+    if show_cost:
+        summary["cost_minor"] = int(totals[2])
+    return {"total": total, "items": items, "summary": summary}
+
+
 @router.get("/catalog/offline")
 def offline_catalog(db: DB, user: Scanner) -> dict:
     """Весь справочник (без архива) — телефон кэширует его, чтобы сканер работал без сети."""
