@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field, field_validator
 
 # Цифры, латиница, дефис: EAN/UPC/Code128 со склада
@@ -23,10 +25,14 @@ class VariantIn(BaseModel):
         return _clean(v)
 
 
+Audience = Literal["", "men", "women", "kids", "unisex"]
+
+
 class ProductIn(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     brand: str = Field(default="", max_length=128)
     category: str = Field(default="", max_length=128)
+    audience: Audience = ""
     description: str = Field(default="", max_length=5000)
     variants: list[VariantIn] = Field(default_factory=list, max_length=60)
 
@@ -48,6 +54,7 @@ class ProductUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     brand: str | None = Field(default=None, max_length=128)
     category: str | None = Field(default=None, max_length=128)
+    audience: Audience | None = None
     description: str | None = Field(default=None, max_length=5000)
     archived: bool | None = None
     is_published: bool | None = None

@@ -7,7 +7,7 @@ import { useAuth } from '../auth/AuthContext'
 import { useI18n } from '../i18n'
 import { Icon } from '../components/Icon'
 import { Alert, Button, TextField, useErrorText } from '../components/ui'
-import { MetaLists, TextArea } from './ProductDetail'
+import { AudiencePicker, MetaLists, TextArea, type AudienceValue } from './ProductDetail'
 import { parseMoney } from '../lib/money'
 
 type Lookup = {
@@ -47,6 +47,7 @@ export default function ProductNew() {
   const [brand, setBrand] = useState('')
   const [category, setCategory] = useState('')
   const [description, setDescription] = useState('')
+  const [audience, setAudience] = useState<AudienceValue>('')
   const [params] = useSearchParams()
   // Из сканера: штрихкод отсканированного товара, которого нет в базе
   const [rows, setRows] = useState<Row[]>(() => [{ ...emptyRow(), barcode: params.get('barcode') ?? '' }])
@@ -117,7 +118,7 @@ export default function ProductNew() {
     try {
       created = await api<Product>('/api/products', {
         method: 'POST',
-        body: JSON.stringify({ name, brand, category, description, variants }),
+        body: JSON.stringify({ name, brand, category, audience, description, variants }),
       })
       const fromWeb = found ? picked : []
       const total = files.length + fromWeb.length
@@ -227,6 +228,7 @@ export default function ProductNew() {
           <TextField label={t('product.category')} value={category} list="categories" autoComplete="off" onChange={(e) => setCategory(e.target.value)} />
         </div>
         <MetaLists meta={meta} />
+        <AudiencePicker value={audience} onChange={setAudience} />
 
         <h2 className="section-title" style={{ padding: 'var(--s-2) 0 0' }}>{t('product.sizes')}</h2>
         {rows.map((r) => (

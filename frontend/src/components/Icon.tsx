@@ -147,6 +147,8 @@ const paths = {
     </>
   ),
   filter: <path d="M4 6h16M7 12h10M10 18h4" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  arrowRight: <path d="M5 12h14M13 6l6 6-6 6" />,
   minus: <path d="M5 12h14" />,
   phone: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1Z" />,
   pin: (

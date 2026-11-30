@@ -7,7 +7,7 @@ import { useAuth } from '../auth/AuthContext'
 import { useI18n, type MessageKey } from '../i18n'
 import { Icon } from '../components/Icon'
 import { Alert, Button, Sheet, TextField, useErrorText } from '../components/ui'
-import { ProductImage, StockBadge } from '../components/product'
+import { Chips, ProductImage, StockBadge } from '../components/product'
 import { formatMoney, moneyInput, parseMoney } from '../lib/money'
 import { fmtDateTime } from '../lib/time'
 
@@ -233,6 +233,7 @@ function ProductSheet({ product, onClose, onSaved }: { product: Product; onClose
   const [name, setName] = useState(product.name)
   const [brand, setBrand] = useState(product.brand)
   const [category, setCategory] = useState(product.category)
+  const [audience, setAudience] = useState<AudienceValue>((product.audience ?? '') as AudienceValue)
   const [description, setDescription] = useState(product.description)
   const [meta, setMeta] = useState<ProductsMeta | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -249,7 +250,7 @@ function ProductSheet({ product, onClose, onSaved }: { product: Product; onClose
     try {
       onSaved(await api<Product>(`/api/products/${product.id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ name, brand, category, description }),
+        body: JSON.stringify({ name, brand, category, audience, description }),
       }))
     } catch (err) {
       setError(errorText(err))
@@ -267,6 +268,7 @@ function ProductSheet({ product, onClose, onSaved }: { product: Product; onClose
           <TextField label={t('product.category')} value={category} list="categories" onChange={(e) => setCategory(e.target.value)} />
         </div>
         <MetaLists meta={meta} />
+        <AudiencePicker value={audience} onChange={setAudience} />
         <TextArea label={t('product.description')} value={description} onChange={setDescription} />
         {error && <Alert>{error}</Alert>}
         <Button type="submit" size="lg" block loading={busy} disabled={!name.trim()}>
@@ -274,6 +276,26 @@ function ProductSheet({ product, onClose, onSaved }: { product: Product; onClose
         </Button>
       </form>
     </Sheet>
+  )
+}
+
+export type AudienceValue = '' | 'men' | 'women' | 'kids' | 'unisex'
+
+/** «Для кого» — раздел витрины (мужчинам / женщинам / детям) */
+export function AudiencePicker({ value, onChange }: { value: AudienceValue; onChange: (v: AudienceValue) => void }) {
+  const { t } = useI18n()
+  const opts: { value: AudienceValue; label: string }[] = [
+    { value: 'men', label: t('shop.aud.men') },
+    { value: 'women', label: t('shop.aud.women') },
+    { value: 'kids', label: t('shop.aud.kids') },
+    { value: 'unisex', label: t('shop.aud.unisex') },
+    { value: '', label: t('product.audNone') },
+  ]
+  return (
+    <div className="field">
+      <span className="field-label">{t('product.audience')}</span>
+      <Chips options={opts} value={value} onChange={onChange} label={t('product.audience')} />
+    </div>
   )
 }
 

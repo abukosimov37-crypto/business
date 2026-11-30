@@ -12,7 +12,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import exists, func, or_, select
+from sqlalchemy import exists, func, or_, select, true
 from sqlalchemy.orm import selectinload
 
 from app.audit import audit, client_ip
@@ -22,6 +22,7 @@ from app.models import (
     Order,
     OrderStatus,
     Product,
+    ProductPhoto,
     Sale,
     SaleChannel,
     SaleItem,
@@ -61,8 +62,12 @@ def public_product(p: Product, full: bool = False) -> dict:
         "name": p.name,
         "brand": p.brand,
         "category": p.category,
+        "audience": p.audience,
         "photo": p.photos[0].url if p.photos else None,
         "thumb": (p.photos[0].thumb_url or p.photos[0].url) if p.photos else None,
+        # второе фото — витрина показывает его при наведении
+        "thumb2": (p.photos[1].thumb_url or p.photos[1].url) if len(p.photos) > 1 else None,
+        "created_at": p.created_at.isoformat() if p.created_at else None,
         "price_from_minor": min(prices),
         "price_to_minor": max(prices),
         "sizes": [v.size for v in in_stock],
@@ -82,6 +87,10 @@ def _size_key(size: str):
         return (1, 0.0, size)
 
 
+# Унисекс показываем и мужчинам, и женщинам
+AUDIENCE_MATCH = {"men": ("men", "unisex"), "women": ("women", "unisex"), "kids": ("kids",)}
+
+
 def _public_base():
     return (select(Product).where(Product.archived.is_(False), Product.is_published.is_(True))
             .where(exists().where(Variant.product_id == Product.id, Variant.stock > 0)))
@@ -93,6 +102,8 @@ def public_products(
     q: Annotated[str | None, Query(max_length=100)] = None,
     size: str | None = None,
     brand: str | None = None,
+    audience: Literal["men", "women", "kids"] | None = None,
+    category: Annotated[str | None, Query(max_length=128)] = None,
     price_min: Annotated[int | None, Query(ge=0)] = None,
     price_max: Annotated[int | None, Query(ge=0)] = None,
     sort: Literal["new", "cheap", "expensive"] = "new",
@@ -106,6 +117,10 @@ def public_products(
                                 Product.category.ilike(like)))
     if brand:
         query = query.where(Product.brand == brand)
+    if audience:
+        query = query.where(Product.audience.in_(AUDIENCE_MATCH[audience]))
+    if category:
+        query = query.where(Product.category == category)
     # Фильтры по размеру и цене — по размерам, которые есть в наличии
     cond = [Variant.product_id == Product.id, Variant.stock > 0]
     if size:
@@ -127,20 +142,44 @@ def public_products(
 
 
 @router.get("/public/meta")
-def public_meta(db: DB) -> dict:
-    base = (select(Variant).join(Product, Product.id == Variant.product_id)
-            .where(Product.archived.is_(False), Product.is_published.is_(True), Variant.stock > 0))
-    sizes = sorted({v.size for v in db.scalars(base).all()}, key=_size_key)
+def public_meta(db: DB, audience: Literal["men", "women", "kids"] | None = None) -> dict:
+    """Значения для фильтров: только товары в наличии (и раздела, если указан)."""
+    ids = _public_base().with_only_columns(Product.id)
+    if audience:
+        ids = ids.where(Product.audience.in_(AUDIENCE_MATCH[audience]))
+    in_stock = (select(Variant).where(Variant.product_id.in_(ids), Variant.stock > 0))
+    sizes = sorted({v.size for v in db.scalars(in_stock).all()}, key=_size_key)
+    brands = db.scalars(select(Product.brand).where(Product.brand != "", Product.id.in_(ids))
+                        .distinct().order_by(Product.brand)).all()
+    categories = db.scalars(select(Product.category).where(
+        Product.category != "", Product.id.in_(ids)).distinct().order_by(Product.category)).all()
+    prices = db.execute(select(func.min(Variant.price_minor), func.max(Variant.price_minor))
+                        .where(Variant.product_id.in_(ids), Variant.stock > 0)).one()
+    return {"sizes": sizes, "brands": list(brands), "categories": list(categories),
+            "price_min_minor": prices[0] or 0, "price_max_minor": prices[1] or 0}
+
+
+@router.get("/public/home")
+def public_home(db: DB) -> dict:
+    """Главная витрины: новинки и обложки разделов (фото самого нового товара раздела)."""
+    opts = (selectinload(Product.variants), selectinload(Product.photos))
+    with_photo = exists().where(ProductPhoto.product_id == Product.id)
+    newest = db.scalars(_public_base().options(*opts)
+                        .order_by(with_photo.desc(), Product.id.desc()).limit(12)).all()
+    sections = []
+    for key, match in AUDIENCE_MATCH.items():
+        q = _public_base().where(Product.audience.in_(match))
+        count = db.scalar(select(func.count()).select_from(q.subquery()))
+        # обложка — сначала товар именно этого раздела, унисекс — запасной вариант
+        cover = db.scalar(q.where(with_photo).options(*opts)
+                          .order_by((Product.audience == key).desc(), Product.id.desc()).limit(1))
+        sections.append({"key": key, "count": count,
+                         "photo": cover.photos[0].url if cover else None})
     brands = db.scalars(select(Product.brand).where(
         Product.brand != "", Product.id.in_(_public_base().with_only_columns(Product.id)))
         .distinct().order_by(Product.brand)).all()
-    prices = db.execute(
-        select(func.min(Variant.price_minor), func.max(Variant.price_minor))
-        .join(Product, Product.id == Variant.product_id)
-        .where(Product.archived.is_(False), Product.is_published.is_(True), Variant.stock > 0)
-    ).one()
-    return {"sizes": sizes, "brands": list(brands),
-            "price_min_minor": prices[0] or 0, "price_max_minor": prices[1] or 0}
+    return {"new": [public_product(p) for p in newest], "sections": sections,
+            "brands": list(brands)}
 
 
 @router.get("/public/products/{product_id}")
@@ -150,7 +189,17 @@ def public_product_one(product_id: int, db: DB) -> dict:
                   .options(selectinload(Product.variants), selectinload(Product.photos)))
     if p is None:
         raise HTTPException(404, detail={"code": "not_found"})
-    return public_product(p, full=True)
+    out = public_product(p, full=True)
+    # «Вам может понравиться»: та же категория или раздел, сначала новые
+    same = [Product.category == p.category] if p.category else []
+    if p.audience:
+        same.append(Product.audience == p.audience)
+    related = db.scalars(
+        _public_base().where(Product.id != p.id, or_(*same) if same else true())
+        .options(selectinload(Product.variants), selectinload(Product.photos))
+        .order_by(Product.id.desc()).limit(8)).all()
+    out["related"] = [public_product(x) for x in related]
+    return out
 
 
 # ------------------------------------------------------------------ заказ

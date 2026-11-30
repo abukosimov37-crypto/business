@@ -170,6 +170,8 @@ class Product(Timestamped, Base):
     name: Mapped[str] = mapped_column(String(255))
     brand: Mapped[str] = mapped_column(String(128), default="", server_default="", index=True)
     category: Mapped[str] = mapped_column(String(128), default="", server_default="", index=True)
+    # Для кого: men / women / kids / unisex / "" (не указано) — разделы витрины
+    audience: Mapped[str] = mapped_column(String(16), default="", server_default="", index=True)
     description: Mapped[str] = mapped_column(Text, default="", server_default="")
     is_published: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     # Товар не удаляется (на него ссылаются продажи) — только архивируется

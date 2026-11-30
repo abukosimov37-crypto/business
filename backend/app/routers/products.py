@@ -86,6 +86,7 @@ def product_out(p: Product, user: User) -> dict:
         "name": p.name,
         "brand": p.brand,
         "category": p.category,
+        "audience": p.audience,
         "description": p.description,
         "archived": p.archived,
         "is_published": p.is_published,
@@ -286,7 +287,7 @@ def create_product(data: ProductIn, request: Request, db: DB, user: Editor) -> d
     codes = [v.barcode for v in data.variants if v.barcode]
     if len(codes) != len(set(codes)):
         raise _err(409, "barcode_taken")
-    p = Product(name=data.name, brand=data.brand, category=data.category,
+    p = Product(name=data.name, brand=data.brand, category=data.category, audience=data.audience,
                 description=data.description)
     db.add(p)
     db.flush()
