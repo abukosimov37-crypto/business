@@ -326,8 +326,9 @@ def export_stock(db: DB, user: Exporter) -> StreamingResponse:
                  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 
-FONT_DIRS = ["/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/dejavu",
-             str(Path(__file__).resolve().parents[1] / "fonts")]
+# Сначала — шрифт из репозитория (backend/fonts), затем системный
+FONT_DIRS = [str(Path(__file__).resolve().parents[2] / "fonts"),
+             "/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/dejavu"]
 
 
 def _register_fonts() -> tuple[str, str]:

@@ -8,7 +8,7 @@ import { Alert, Button, useErrorText } from '../components/ui'
 import { Chips } from '../components/product'
 import { BarChart } from '../components/BarChart'
 import { formatMoney } from '../lib/money'
-import { addDays, dayToDate, shopDay } from '../lib/time'
+import { addDays, dayToDate, fmtDayShort, fmtMonthOnly, fmtMonthShort, shopDay } from '../lib/time'
 
 type Row = { revenue_minor: number; items: number; sales: number; profit_minor?: number }
 type Report = {
@@ -27,13 +27,13 @@ type Report = {
 }
 type Range = 'today' | 'week' | 'month' | 'custom'
 
-const dShort = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Dushanbe', day: 'numeric', month: 'short' })
-const mShort = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Dushanbe', month: 'short', year: '2-digit' })
+const dShort = fmtDayShort
+const mShort = fmtMonthShort
 const dNum = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Dushanbe', day: 'numeric' })
-const mNum = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Dushanbe', month: 'short' })
-const compact = (minor: number) => {
+const mNum = fmtMonthOnly
+const compactWith = (thousand: string) => (minor: number) => {
   const v = minor / 100
-  if (v >= 1000) return `${(v / 1000).toLocaleString('ru-RU', { maximumFractionDigits: 1 })} тыс.`
+  if (v >= 1000) return `${(v / 1000).toLocaleString('ru-RU', { maximumFractionDigits: 1 })} ${thousand}`
   return String(Math.round(v))
 }
 
@@ -55,7 +55,7 @@ function fillDays(rep: Report) {
 }
 
 export default function Reports() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { can } = useAuth()
   const errorText = useErrorText()
   const [range, setRange] = useState<Range>('week')
@@ -88,7 +88,9 @@ export default function Reports() {
             detail: `${formatMoney(p.revenue_minor)} · ${t('reports.salesN', { n: p.sales })}`,
           }))
         : [],
-    [rep, group, t],
+    // lang: подписи дат меняются вместе с языком
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rep, group, t, lang],
   )
 
   async function download(kind: 'xlsx' | 'pdf' | 'stock') {
@@ -202,7 +204,7 @@ export default function Reports() {
                     </tbody>
                   </table>
                 ) : (
-                  <BarChart bars={bars} format={compact} label={t('reports.revenueBy', { by: '' })} />
+                  <BarChart bars={bars} format={compactWith(t('reports.thousand'))} label={t('reports.revenueBy', { by: '' })} />
                 )}
               </section>
             )}

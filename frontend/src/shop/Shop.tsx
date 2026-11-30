@@ -4,6 +4,7 @@ import { ApiError } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { useI18n } from '../i18n'
 import { Icon } from '../components/Icon'
+import { LangSwitch } from '../components/LangSwitch'
 import { Alert, Button, EmptyState, TextField, useErrorText } from '../components/ui'
 import { ProductImage, SearchField } from '../components/product'
 import { formatMoney, parseMoney } from '../lib/money'
@@ -54,6 +55,7 @@ function Layout({ children }: { children: ReactNode }) {
             {t('shop.name')}
           </Link>
           <nav className="shop-nav">
+            <LangSwitch compact />
             {me ? (
               <Link to="/" className="shop-link">{t('shop.toApp')}</Link>
             ) : (
@@ -269,7 +271,7 @@ function ProductPage() {
           <div className="shop-gallery-main">
             {p.photos.length ? (
               <div className="shop-slides" onScroll={(e) => setPhoto(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
-                {p.photos.map((ph, i) => <ProductImage key={ph.url} src={ph.url} alt={`${p.name}, фото ${i + 1}`} className="shop-slide" eager={i === 0} />)}
+                {p.photos.map((ph, i) => <ProductImage key={ph.url} src={ph.url} alt={`${p.name} · ${i + 1}`} className="shop-slide" eager={i === 0} />)}
               </div>
             ) : (
               <ProductImage alt={p.name} className="shop-slide" />

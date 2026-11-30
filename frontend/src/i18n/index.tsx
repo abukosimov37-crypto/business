@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import ru, { type MessageKey } from './ru'
 import tg from './tg'
+import { setDateLang } from '../lib/time'
 
 export type Lang = 'ru' | 'tg'
 export type { MessageKey }
@@ -26,7 +27,11 @@ const I18nContext = createContext<Ctx | null>(null)
 function initialLang(): Lang {
   try {
     const v = localStorage.getItem(LANG_KEY)
-    if (v === 'ru' || v === 'tg') return v
+    if (v === 'ru' || v === 'tg') {
+      setDateLang(v)
+      document.documentElement.lang = v
+      return v
+    }
   } catch {
     /* хранилище недоступно */
   }
@@ -36,6 +41,7 @@ function initialLang(): Lang {
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(initialLang)
   const setLang = useCallback((l: Lang) => {
+    setDateLang(l)
     setLangState(l)
     document.documentElement.lang = l
     try {

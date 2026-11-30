@@ -6,7 +6,7 @@ import { Icon } from '../components/Icon'
 import { Alert, Button, EmptyState, useErrorText } from '../components/ui'
 import { fmtDateTime } from '../lib/time'
 
-type N = { id: number; kind: string; title: string; body: string; created_at: string; read_at: string | null }
+type N = { id: number; kind: string; title: string; body: string; created_at: string; read_at: string | null; data: Record<string, unknown> | null }
 
 export default function Notifications() {
   const { t } = useI18n()
@@ -28,6 +28,12 @@ export default function Notifications() {
   }
 
   const unread = items?.some((n) => !n.read_at)
+  // Заголовок — на языке интерфейса по типу уведомления (текст с сервера — по-русски)
+  const title = (n: N) => {
+    if (n.kind === 'offline_sale_rejected') return t('notif.k.offline_sale_rejected')
+    if (n.kind === 'order_new') return t('notif.k.order_new', { id: String(n.data?.order_id ?? '') })
+    return n.title
+  }
 
   return (
     <main className="page">
@@ -48,7 +54,7 @@ export default function Notifications() {
             <li key={n.id} className={`list-item notif${n.read_at ? '' : ' notif-unread'}`}>
               <span className="notif-dot" aria-hidden="true" />
               <span className="list-item-body">
-                <span style={{ display: 'block', fontWeight: 600 }}>{n.title}</span>
+                <span style={{ display: 'block', fontWeight: 600 }}>{title(n)}</span>
                 <span style={{ display: 'block' }}>{n.body}</span>
                 <span className="list-item-sub">{fmtDateTime.format(new Date(n.created_at))}</span>
               </span>

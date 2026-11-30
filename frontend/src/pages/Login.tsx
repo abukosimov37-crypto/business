@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { useI18n } from '../i18n'
 import { Icon } from '../components/Icon'
+import { LangSwitch } from '../components/LangSwitch'
 import { Alert, Button, TextField, useErrorText } from '../components/ui'
 
 export default function Login() {
@@ -61,6 +62,9 @@ export default function Login() {
             {t('login.submit')}
           </Button>
         </form>
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 'var(--s-8)' }}>
+          <LangSwitch />
+        </div>
       </div>
     </main>
   )

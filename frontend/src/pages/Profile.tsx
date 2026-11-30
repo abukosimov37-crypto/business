@@ -6,6 +6,7 @@ import { api } from '../api/client'
 import { pendingOf, useOfflineQueue } from '../offline/queue'
 import { fmtDateTime } from '../lib/time'
 import { Icon } from '../components/Icon'
+import { LangSwitch } from '../components/LangSwitch'
 import { Alert, Button, Sheet, TextField, initials, useErrorText } from '../components/ui'
 
 export default function Profile() {
@@ -103,6 +104,11 @@ export default function Profile() {
               </button>
             </li>
           </ul>
+        </section>
+
+        <section className="card lang-row">
+          <span>{t('lang.title')}</span>
+          <LangSwitch />
         </section>
 
         {q.catalogAt && can('scan') && <p className="list-item-sub" style={{ textAlign: 'center' }}>{t('offline.catalogAt', { time: fmtDateTime.format(new Date(q.catalogAt)) })}</p>}

@@ -217,6 +217,8 @@ const ru = {
 
   'notif.title': 'Уведомления',
   'notif.empty': 'Уведомлений нет',
+  'notif.k.offline_sale_rejected': 'Продажа без сети не записана',
+  'notif.k.order_new': 'Новый заказ №{id}',
   'notif.readAll': 'Прочитать все',
   'notif.unread': 'Уведомления ({n})',
 
@@ -236,6 +238,7 @@ const ru = {
   'reports.revenueBy': 'Выручка {by}',
   'reports.byDay': 'по дням',
   'reports.byMonth': 'по месяцам',
+  'reports.thousand': 'тыс.',
   'reports.chart': 'График',
   'reports.table': 'Таблица',
   'reports.date': 'Дата',
@@ -445,6 +448,14 @@ const ru = {
   'password.new': 'Новый пароль',
   'password.changed': 'Пароль изменён. Войдите снова.',
 
+  'lang.title': 'Язык',
+  'lang.ru': 'Русский',
+  'lang.tg': 'Тоҷикӣ',
+  'cur.TJS': 'Сомони',
+  'cur.USD': 'Доллар $',
+  'cur.CNY': 'Юань ¥',
+  'common.yes': 'да',
+  'common.no': 'нет',
   'common.back': 'Назад',
   'common.retry': 'Повторить',
   'common.loading': 'Загрузка…',

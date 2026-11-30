@@ -215,9 +215,9 @@ export default function PurchaseNew() {
           value={d.currency}
           onChange={(c) => set({ currency: c, rate: c === 'TJS' ? '1' : d.currency === 'TJS' ? '' : d.rate })}
           options={[
-            { value: 'TJS', label: 'Сомони' },
-            { value: 'USD', label: 'Доллар $' },
-            { value: 'CNY', label: 'Юань ¥' },
+            { value: 'TJS', label: t('cur.TJS') },
+            { value: 'USD', label: t('cur.USD') },
+            { value: 'CNY', label: t('cur.CNY') },
           ]}
         />
         <div className="grid-2">

@@ -7,12 +7,11 @@ import { Icon } from '../components/Icon'
 import { Alert, Button, EmptyState, Sheet, TextField, useErrorText } from '../components/ui'
 import { Chips } from '../components/product'
 import { formatMoney, parseMoney } from '../lib/money'
-import { addDays, dayToDate, fmtDay, shopDay } from '../lib/time'
+import { addDays, dayToDate, fmtDay, fmtMonthYear, shopDay } from '../lib/time'
 
 type Expense = { id: number; expense_date: string; category: 'rent' | 'salary' | 'other'; amount_minor: number; comment: string }
 
 const monthStart = (day: string) => `${day.slice(0, 8)}01`
-const monthFmt = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Dushanbe', month: 'long', year: 'numeric' })
 
 function monthEnd(start: string) {
   const [y, m] = start.split('-').map(Number)
@@ -65,7 +64,7 @@ export default function Expenses() {
       </header>
       <div className="day-nav">
         <button type="button" className="icon-btn" onClick={() => shift(-1)} aria-label={t('exp.prev')}><Icon name="chevronLeft" size={20} /></button>
-        <span className="day-nav-label">{monthFmt.format(dayToDate(month))}</span>
+        <span className="day-nav-label">{fmtMonthYear.format(dayToDate(month))}</span>
         <button type="button" className="icon-btn" onClick={() => shift(1)} disabled={isCurrent} aria-label={t('exp.next')}><Icon name="chevronRight" size={20} /></button>
       </div>
       {error && <Alert>{error}</Alert>}
