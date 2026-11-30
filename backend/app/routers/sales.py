@@ -25,6 +25,7 @@ from app.models import (
 )
 from app.permissions import P
 from app.product_schemas import MAX_MONEY
+from app.routers.debts import PaymentIn, apply_sale_payment, cancel_sale_debts
 from app.stock import change_stock, lock_variants
 
 router = APIRouter(prefix="/api", tags=["sales"])
@@ -47,6 +48,8 @@ class SaleIn(BaseModel):
     note: str = Field(default="", max_length=500)
     # Время продажи на телефоне (для продаж, сделанных без сети)
     sold_at: datetime | None = None
+    # Оплата (этап 9). Не указана — наличными
+    payment: "PaymentIn | None" = None
 
 
 class CancelIn(BaseModel):
@@ -85,6 +88,9 @@ def sale_out(s: Sale, user: User) -> dict:
         "cancel_reason": s.cancel_reason,
         "items": items,
         "total_minor": sum(i.price_minor * i.quantity for i in s.items),
+        "payments": [{"method": p.method.value, "amount_minor": p.amount_minor}
+                     for p in s.payments],
+        "debt_minor": sum(d.amount_minor for d in s.debts if d.status.value != "cancelled"),
     }
     if show_cost:
         out["profit_minor"] = sum((i.price_minor - i.cost_minor) * i.quantity for i in s.items)
@@ -96,7 +102,7 @@ def _load_sale(db: DB, sale_id: int) -> Sale:
         select(Sale).where(Sale.id == sale_id).options(
             selectinload(Sale.items).selectinload(SaleItem.variant)
             .selectinload(Variant.product).selectinload(Product.photos),
-            selectinload(Sale.seller),
+            selectinload(Sale.seller), selectinload(Sale.payments), selectinload(Sale.debts),
         )
     )
     if s is None:
@@ -165,6 +171,11 @@ def create_sale(db: DB, data: SaleIn, user: User, channel: SaleChannel,
             audit(db, user_id=user.id, action="sale_price_override", entity="sale",
                   entity_id=sale.id, old={"price_minor": v.price_minor},
                   new={"price_minor": unit, "variant_id": vid}, request=request)
+    # Оплата: в магазине — сразу; заказ с сайта оплачивается при получении
+    if channel == SaleChannel.store:
+        total = sum((price[vid] if price[vid] is not None else variants[vid].price_minor) * q
+                    for vid, q in qty.items())
+        apply_sale_payment(db, sale, total, data.payment, user, request)
     audit(db, user_id=user.id, action="sale_create", entity="sale", entity_id=sale.id,
           new={"channel": channel.value, "items": {str(k): v for k, v in qty.items()}},
           request=request)
@@ -183,6 +194,7 @@ def cancel_sale(db: DB, sale_id: int, reason: str, user: User, request: Request 
     for it in items:
         change_stock(db, variants[it.variant_id], it.quantity, StockMovementKind.cancel, user,
                      reason=f"Отмена продажи #{s.id}: {reason}", sale_id=s.id, request=request)
+    cancel_sale_debts(db, s.id, user, request)
     s.status = SaleStatus.cancelled
     s.cancelled_at = datetime.now(UTC)
     s.cancelled_by = user.id
@@ -276,7 +288,7 @@ def list_sales(
         q.order_by(Sale.sold_at.desc()).limit(limit).offset(offset).options(
             selectinload(Sale.items).selectinload(SaleItem.variant)
             .selectinload(Variant.product).selectinload(Product.photos),
-            selectinload(Sale.seller),
+            selectinload(Sale.seller), selectinload(Sale.payments), selectinload(Sale.debts),
         )
     ).all()
     return {"items": [sale_out(s, user) for s in rows]}

@@ -296,6 +296,8 @@ def order_out(o: Order, user: User) -> dict:
 class StatusIn(BaseModel):
     status: OrderStatus
     reason: str = Field(default="", max_length=500)
+    # Как оплатили при получении (для статуса «оплачен»)
+    method: Literal["cash", "card", "transfer"] = "cash"
 
 
 @router.get("/orders")
@@ -331,11 +333,16 @@ def set_status(order_id: int, data: StatusIn, request: Request, db: DB,
         reason = data.reason.strip() or "Отмена заказа"
         if o.sale_id:
             cancel_sale(db, o.sale_id, f"Заказ №{o.id}: {reason}", user, request)  # правило 5
+    if data.status == OrderStatus.paid and o.sale_id:
+        from app.routers.debts import record_order_payment
+
+        record_order_payment(db, o.sale_id, data.method, user)
     old = o.status
     o.status = data.status
     o.status_changed_by = user.id
     audit(db, user_id=user.id, action="order_status", entity="order", entity_id=o.id,
-          old={"status": old.value}, new={"status": data.status.value, "reason": data.reason},
+          old={"status": old.value}, new={"status": data.status.value, "reason": data.reason,
+               **({"method": data.method} if data.status == OrderStatus.paid else {})},
           request=request)
     db.commit()
     return order_out(_load_order(db, o.id), user)

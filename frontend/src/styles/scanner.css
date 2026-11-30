@@ -320,3 +320,8 @@
 .tabbar-dark .tab.active {
   color: #fff;
 }
+.credit-box {
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--warning-soft);
+}

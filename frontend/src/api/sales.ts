@@ -28,6 +28,18 @@ export type SaleResult = {
   items: SaleItem[]
   total_minor: number
   profit_minor?: number
+  payments: { method: 'cash' | 'card' | 'transfer'; amount_minor: number }[]
+  debt_minor: number
+}
+
+export type PaymentChoice = {
+  method: 'cash' | 'card' | 'transfer' | 'credit'
+  prepaid_minor?: number
+  prepaid_method?: 'cash' | 'card' | 'transfer'
+  customer_name?: string
+  customer_phone?: string
+  due_date?: string
+  installments?: number
 }
 
 export function newClientUuid(): string {
@@ -47,11 +59,13 @@ export async function sellNow(
   v: { id: number; price_minor: number; size: string },
   productName: string,
   priceMinor?: number,
+  payment?: PaymentChoice,
 ): Promise<SellOutcome> {
   const payload = {
     client_uuid: newClientUuid(),
     items: [{ variant_id: v.id, quantity: 1, ...(priceMinor !== undefined ? { price_minor: priceMinor } : {}) }],
     sold_at: new Date().toISOString(),
+    ...(payment ? { payment } : {}),
   }
   try {
     return { kind: 'online', sale: await api<SaleResult>('/api/sales', { method: 'POST', body: JSON.stringify(payload) }) }

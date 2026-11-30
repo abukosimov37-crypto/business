@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
 import type { Product, Variant } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
-import { useI18n } from '../i18n'
+import { useI18n, type MessageKey } from '../i18n'
 import { Icon } from '../components/Icon'
 import { Alert, Button, TextField, useErrorText } from '../components/ui'
 import { ProductImage } from '../components/product'
@@ -12,6 +12,7 @@ import { formatMoney, moneyInput, parseMoney } from '../lib/money'
 import { beep, startScanner, type ScanHandle } from '../lib/scanner'
 import { sellNow, type SellOutcome } from '../api/sales'
 import { findOffline } from '../offline/queue'
+import { PaymentPicker, initialPay, rememberMethod, type PayState } from '../components/PaymentPicker'
 
 type Found = { variant: Variant; product: Product; offline?: boolean }
 type State =
@@ -217,6 +218,7 @@ function ResultSheet({
   const [priceEdit, setPriceEdit] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [selling, setSelling] = useState(false)
+  const [pay, setPay] = useState<PayState>(initialPay)
 
   useEffect(() => {
     setPriceEdit(null)
@@ -238,9 +240,16 @@ function ResultSheet({
       if (p === null) return setError(t('product.badMoney'))
       price = p
     }
+    let payment: Parameters<typeof sellNow>[4]
+    if (pay.method === 'credit') {
+      const pre = pay.prepaid.trim() ? parseMoney(pay.prepaid) : 0
+      if (pre === null) return setError(t('product.badMoney'))
+      payment = { method: 'credit', customer_name: pay.name, customer_phone: pay.phone, prepaid_minor: pre, prepaid_method: pay.prepaidMethod, due_date: pay.due, installments: pay.installments }
+    } else payment = { method: pay.method }
+    rememberMethod(pay.method)
     setSelling(true)
     try {
-      const sale = await sellNow(me!.id, data.variant, data.product.name, price)
+      const sale = await sellNow(me!.id, data.variant, data.product.name, price, payment)
       onSold({ ...data, variant: { ...data.variant, stock: data.variant.stock - 1 } }, sale)
     } catch (err) {
       setError(errorText(err))
@@ -293,7 +302,13 @@ function ResultSheet({
           <span className="sold-check" aria-hidden="true">
             <svg viewBox="0 0 52 52" width="72" height="72"><circle cx="26" cy="26" r="24" /><path d="M15 27l7 7 15-15" /></svg>
           </span>
-          <p className="sold-title" role="status">{sale.kind === 'queued' ? t('offline.soldQueued') : t('scanner.sold')}</p>
+          <p className="sold-title" role="status">{sale.kind === 'queued' ? t('offline.soldQueued') : sale.sale.debt_minor ? t('pay.soldOnCredit') : t('scanner.sold')}</p>
+          {sale.kind === 'online' && (
+            <p className="list-item-sub">
+              {sale.sale.payments.map((p) => `${t(`pay.${p.method}` as MessageKey)} ${formatMoney(p.amount_minor)}`).join(' · ')}
+              {sale.sale.debt_minor > 0 && ` · ${t('pay.debtLeft', { sum: formatMoney(sale.sale.debt_minor) })}`}
+            </p>
+          )}
           {sale.kind === 'queued' && <p className="badge badge-warning">{t('offline.willSend')}</p>}
           <p className="list-item-sub">
             {data.product.name} · {data.variant.size} · <b className="money">{formatMoney(sale.kind === 'online' ? sale.sale.total_minor : sale.total_minor)}</b>
@@ -350,13 +365,14 @@ function ResultSheet({
             </div>
           </div>
         )}
+        {can('sale.create') && !out && <PaymentPicker value={pay} onChange={setPay} />}
         {priceEdit !== null && (
           <TextField label={t('scanner.salePrice')} value={priceEdit} inputMode="decimal" autoFocus onChange={(e) => setPriceEdit(e.target.value)} />
         )}
         {error && <Alert>{error}</Alert>}
         {can('sale.create') ? (
           <Button type="submit" size="lg" block loading={selling} disabled={out} className="sell-btn">
-            {t('scanner.sell')} · {formatMoney(priceEdit !== null ? parseMoney(priceEdit) ?? v.price_minor : v.price_minor)}
+            {pay.method === 'credit' ? t('pay.credit') : t('scanner.sell')} · {formatMoney(priceEdit !== null ? parseMoney(priceEdit) ?? v.price_minor : v.price_minor)}
           </Button>
         ) : (
           <Link to={`/stock/${p.id}`} className="btn btn-secondary btn-lg btn-block list-link">{t('scanner.openCard')}</Link>

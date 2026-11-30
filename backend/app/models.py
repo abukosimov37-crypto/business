@@ -277,6 +277,10 @@ class Sale(Base):
 
     items: Mapped[list[SaleItem]] = relationship(back_populates="sale")
     seller: Mapped[User] = relationship(foreign_keys=[seller_id])
+    payments: Mapped[list[Payment]] = relationship(
+        primaryjoin="and_(Payment.sale_id == Sale.id, Payment.debt_id.is_(None))",
+        viewonly=True, order_by="Payment.id")
+    debts: Mapped[list[Debt]] = relationship(viewonly=True)
 
 
 class SaleItem(Base):
@@ -346,32 +350,56 @@ class Expense(Timestamped, Base):
     created_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
 
 
+class PaymentMethod(enum.StrEnum):
+    cash = "cash"
+    card = "card"
+    transfer = "transfer"
+
+
+class DebtStatus(enum.StrEnum):
+    open = "open"
+    closed = "closed"
+    cancelled = "cancelled"
+
+
 class Debt(Timestamped, Base):
-    """Заготовка: долги и рассрочка (реализация на этапе 9)."""
+    """Долг покупателя / рассрочка. Остаток долга = сумма − платежи по нему."""
 
     __tablename__ = "debts"
+    __table_args__ = (CheckConstraint("amount_minor > 0", name="debts_amount_positive"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    customer_id: Mapped[int | None] = mapped_column(ForeignKey("customers.id"))
-    sale_id: Mapped[int | None] = mapped_column(ForeignKey("sales.id"))
+    customer_id: Mapped[int | None] = mapped_column(ForeignKey("customers.id"), index=True)
+    sale_id: Mapped[int | None] = mapped_column(ForeignKey("sales.id"), index=True)
     amount_minor: Mapped[int] = mapped_column(BigInteger)
     due_date: Mapped[date | None] = mapped_column(Date)
-    status: Mapped[str] = mapped_column(String(32), default="open", server_default="open")
+    installments: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    status: Mapped[DebtStatus] = mapped_column(
+        _enum(DebtStatus, "debt_status"), default=DebtStatus.open, index=True)
     comment: Mapped[str] = mapped_column(Text, default="", server_default="")
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+
+    customer: Mapped[Customer | None] = relationship()
+    payments: Mapped[list[Payment]] = relationship(
+        back_populates="debt", order_by="Payment.id")
 
 
 class Payment(Timestamped, Base):
-    """Заготовка: оплаты (наличные, карта, перевод) — этап 9."""
+    """Поступление денег: при продаже, по заказу с сайта или в счёт долга."""
 
     __tablename__ = "payments"
+    __table_args__ = (CheckConstraint("amount_minor > 0", name="payments_amount_positive"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    sale_id: Mapped[int | None] = mapped_column(ForeignKey("sales.id"))
-    debt_id: Mapped[int | None] = mapped_column(ForeignKey("debts.id"))
-    method: Mapped[str] = mapped_column(String(32))
+    sale_id: Mapped[int | None] = mapped_column(ForeignKey("sales.id"), index=True)
+    debt_id: Mapped[int | None] = mapped_column(ForeignKey("debts.id"), index=True)
+    method: Mapped[PaymentMethod] = mapped_column(_enum(PaymentMethod, "payment_method"))
     amount_minor: Mapped[int] = mapped_column(BigInteger)
-    paid_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    paid_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True)
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+
+    debt: Mapped[Debt | None] = relationship(back_populates="payments")
 
 
 # ------------------------------------------------------------- журналы
@@ -429,6 +457,8 @@ __all__ = [
     "Currency",
     "Customer",
     "Debt",
+    "DebtStatus",
+    "PaymentMethod",
     "Expense",
     "ExpenseCategory",
     "LoginAttempt",

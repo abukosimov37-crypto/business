@@ -9,6 +9,7 @@ from app.config import get_settings
 from app.db import engine
 from app.routers import (
     auth,
+    debts,
     notifications,
     products,
     purchases,
@@ -44,6 +45,7 @@ app.include_router(purchases.router)
 app.include_router(notifications.router)
 app.include_router(reports.router)
 app.include_router(shop.router)
+app.include_router(debts.router)
 
 Path(settings.media_dir).mkdir(parents=True, exist_ok=True)
 app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")

@@ -10,7 +10,7 @@ import { idb, STORES } from './idb'
 
 export type QueuedSale = {
   client_uuid: string
-  payload: { client_uuid: string; items: { variant_id: number; quantity: number; price_minor?: number }[]; sold_at: string }
+  payload: { client_uuid: string; items: { variant_id: number; quantity: number; price_minor?: number }[]; sold_at: string; payment?: unknown }
   label: string
   total_minor: number
   owner_id: number // кто продал: отправляем только под его входом

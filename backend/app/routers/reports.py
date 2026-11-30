@@ -107,6 +107,17 @@ def build_report(db: DB, user: User, d_from: date, d_to: date, group: Group) -> 
         "by_seller": [{"seller_id": r.uid, "name": r.name, **row(r)} for r in by_seller],
         "top_products": [{"product_id": r.pid, "name": r.name, **row(r)} for r in top],
     }
+    # Касса: деньги, поступившие за период, по способам оплаты (вкл. погашение долгов)
+    from app.models import Debt, DebtStatus, Payment
+
+    pays = db.execute(select(Payment.method, func.sum(Payment.amount_minor))
+                      .where(Payment.paid_at >= start, Payment.paid_at < end)
+                      .group_by(Payment.method)).all()
+    out["by_method"] = {m.value: int(v) for m, v in pays}
+    out["credit_given_minor"] = int(db.scalar(
+        select(func.coalesce(func.sum(Debt.amount_minor), 0))
+        .where(Debt.created_at >= start, Debt.created_at < end,
+               Debt.status != DebtStatus.cancelled)) or 0)
     if show_finance:
         exp_rows = db.execute(
             select(Expense.category, func.sum(Expense.amount_minor))

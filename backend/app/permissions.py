@@ -22,6 +22,8 @@ class P(StrEnum):
     STOCK_ADJUST = "stock.adjust"  # ручная корректировка остатка
     ORDER_MANAGE = "order.manage"  # заказы с сайта
     REPORT_SALES = "report.sales"  # отчёты по продажам
+    SALE_CREDIT = "sale.credit"  # продажа в долг / рассрочку
+    DEBT_MANAGE = "debt.manage"  # приём платежей по долгам
     # бухгалтер
     REPORT_FINANCE = "report.finance"  # прибыль, финансовые отчёты
     EXPENSE_MANAGE = "expense.manage"  # расходы
@@ -45,6 +47,8 @@ PERMISSION_DESCRIPTIONS: dict[P, str] = {
     P.STOCK_ADJUST: "Ручная корректировка остатка",
     P.ORDER_MANAGE: "Заказы с сайта",
     P.REPORT_SALES: "Отчёты по продажам",
+    P.SALE_CREDIT: "Продажа в долг и рассрочку",
+    P.DEBT_MANAGE: "Приём платежей по долгам",
     P.REPORT_FINANCE: "Финансовые отчёты и прибыль",
     P.EXPENSE_MANAGE: "Расходы",
     P.DEBT_VIEW: "Долги",
@@ -65,6 +69,9 @@ _MANAGER = _SELLER | {
     P.STOCK_ADJUST,
     P.ORDER_MANAGE,
     P.REPORT_SALES,
+    P.SALE_CREDIT,
+    P.DEBT_VIEW,
+    P.DEBT_MANAGE,
 }
 
 # Бухгалтер: отчёты, прибыль, расходы, долги, выгрузка. Не меняет товары и цены.
@@ -77,6 +84,7 @@ _ACCOUNTANT = {
     P.REPORT_FINANCE,
     P.EXPENSE_MANAGE,
     P.DEBT_VIEW,
+    P.DEBT_MANAGE,
     P.EXPORT,
 }
 
