@@ -15,7 +15,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       // Регистрируем вручную только в приложении сотрудников (StaffApp)
       injectRegister: false,
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'robots.txt'],
+      includeAssets: ['favicon.svg', 'favicon-64.png', 'apple-touch-icon.png', 'robots.txt'],
       manifest: {
         name: 'Учёт магазина',
         short_name: 'Магазин',
@@ -25,7 +25,7 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#f4f4f2',
+        background_color: '#111113',
         theme_color: '#f4f4f2',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
