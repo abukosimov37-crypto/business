@@ -4,7 +4,7 @@ import { useI18n } from '../i18n'
 import { Icon } from '../components/Icon'
 import { get, useTitle, type Home as HomeData } from './api'
 import { Rail } from './ProductCard'
-import { Hero3D } from './Hero3D'
+import { HeroShoe } from './HeroShoe'
 
 export default function Home() {
   const { t } = useI18n()
@@ -33,7 +33,7 @@ export default function Home() {
           </div>
           <div className="sf-hero-media">
             <span className="sf-hero-word" aria-hidden="true">NYXO</span>
-            <Hero3D />
+            <HeroShoe />
           </div>
         </div>
       </section>
