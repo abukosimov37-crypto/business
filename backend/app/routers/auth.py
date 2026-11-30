@@ -60,9 +60,18 @@ def _too_many_attempts(db: DB, login: str, ip: str) -> bool:
     return by_login >= s.login_max_failures or by_ip >= s.login_max_failures * 4
 
 
+# Логины только латиницей. Кириллические буквы, неотличимые на экране от латинских
+# (набраны русской/таджикской раскладкой), заменяем на латинские.
+LOGIN_LOOKALIKES = str.maketrans("авеёкмнорстухі", "abeekmhopctyxi")
+
+
+def normalize_login(value: str) -> str:
+    return value.strip().lower().translate(LOGIN_LOOKALIKES)
+
+
 @router.post("/login", response_model=TokenOut)
 def login(data: LoginIn, request: Request, db: DB) -> TokenOut:
-    login_name = data.login.strip().lower()
+    login_name = normalize_login(data.login)
     ip = client_ip(request) or "unknown"
 
     if _too_many_attempts(db, login_name, ip):

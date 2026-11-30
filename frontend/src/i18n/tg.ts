@@ -9,6 +9,8 @@ const tg: Record<MessageKey, string> = {
   'login.subtitle': 'Бо логини худ ворид шавед',
   'login.login': 'Логин',
   'login.password': 'Парол',
+  'login.cyrillicLogin': 'Логин бо ҳарфҳои англисӣ навишта мешавад — клавиатураро ба English гузаронед',
+  'login.cyrillicPassword': 'Дар парол ҳарфҳои кириллӣ ҳаст. Агар парол англисӣ бошад — клавиатураро ба English гузаронед',
   'login.submit': 'Ворид шудан',
   'login.showPassword': 'Паролро нишон додан',
   'login.hidePassword': 'Паролро пинҳон кардан',

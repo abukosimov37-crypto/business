@@ -5,6 +5,10 @@ import { Icon } from '../components/Icon'
 import { LangSwitch } from '../components/LangSwitch'
 import { Alert, Button, TextField, useErrorText } from '../components/ui'
 
+// Кириллица в поле (русская/таджикская раскладка): буквы выглядят как латинские,
+// но для сервера это другие символы — подсказываем сменить раскладку.
+const CYRILLIC = /[\u0400-\u04FF]/
+
 export default function Login() {
   const { login } = useAuth()
   const { t } = useI18n()
@@ -46,6 +50,7 @@ export default function Login() {
             spellCheck={false}
             value={loginName}
             onChange={(e) => setLoginName(e.target.value)}
+            hint={CYRILLIC.test(loginName) ? t('login.cyrillicLogin') : undefined}
             required
           />
           <TextField
@@ -55,6 +60,7 @@ export default function Login() {
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            hint={CYRILLIC.test(password) ? t('login.cyrillicPassword') : undefined}
             required
           />
           {error && <Alert>{error}</Alert>}

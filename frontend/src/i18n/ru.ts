@@ -6,6 +6,8 @@ const ru = {
   'login.subtitle': 'Войдите под своим логином',
   'login.login': 'Логин',
   'login.password': 'Пароль',
+  'login.cyrillicLogin': 'Логин пишется английскими буквами — переключите клавиатуру на English',
+  'login.cyrillicPassword': 'В пароле русские буквы. Если пароль на английском — переключите клавиатуру на English',
   'login.submit': 'Войти',
   'login.showPassword': 'Показать пароль',
   'login.hidePassword': 'Скрыть пароль',

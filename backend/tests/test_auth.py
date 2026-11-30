@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from app.config import get_settings
 from app.models import LoginAttempt, User
+from app.seed import create_user
 from tests.conftest import PASSWORD, auth_headers, login
 
 
@@ -141,3 +142,12 @@ def test_change_password(client, users):
     assert client.get("/api/auth/me", headers=h).status_code == 401
     assert login(client, "seller").status_code == 401
     assert login(client, "seller", "new-password-1").status_code == 200
+
+
+
+def test_login_with_cyrillic_lookalikes(client, db, users):
+    create_user(db, "mexa1", "Тест", "seller", PASSWORD)
+    # «mexa1», набранный русской раскладкой: м, е, х, а — кириллица
+    assert login(client, "\u043c\u0435\u0445\u04301").status_code == 200
+    # «SЕLLЕR» с заглавными кириллическими Е
+    assert login(client, "S\u0415LL\u0415R").status_code == 200
