@@ -1,0 +1,5 @@
+sneaker.glb — "Materials Variants Shoe"
+© 2021, Shopify. Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/legalcode
+Source: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MaterialsVariantsShoe
+Changes: textures resized to 1024 px and converted to WebP, geometry quantized (gltf-transform).

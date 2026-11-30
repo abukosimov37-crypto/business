@@ -39,8 +39,10 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/media\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/media\//, /^\/3d\//],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // 3D-просмотрщик витрины большой и сотрудникам не нужен — не кладём в офлайн-кэш
+        globIgnores: ['**/model-viewer-*.js'],
         // Фото-превью товаров — из кэша, чтобы были видны без сети
         runtimeCaching: [
           {

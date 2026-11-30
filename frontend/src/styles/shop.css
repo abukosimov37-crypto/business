@@ -435,6 +435,81 @@
   color: #cfcfcf;
 }
 
+/* 3D-кроссовок */
+.sf-3d {
+  position: relative;
+  width: 100%;
+  display: grid;
+  justify-items: center;
+}
+.sf-3d-viewer {
+  display: block;
+  width: 100%;
+  height: clamp(300px, 46vw, 560px);
+  background: transparent;
+  --poster-color: transparent;
+  --progress-bar-color: transparent;
+  outline: none;
+}
+.sf-3d-poster {
+  object-fit: contain;
+}
+.sf-3d-open {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+@media (max-width: 959px) {
+  .sf-3d-viewer {
+    height: 340px;
+  }
+}
+.sf-3d-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 4px;
+}
+.sf-3d-swatches {
+  display: flex;
+  gap: 10px;
+}
+.sf-3d-swatches button {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px var(--border);
+  cursor: pointer;
+  padding: 0;
+  transition: box-shadow var(--dur);
+}
+.sf-3d-swatches button.on {
+  box-shadow: 0 0 0 2px var(--text);
+}
+.sf-3d-swatches button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.sf-3d-hint {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.sf-3d-credit {
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  font-size: 11px;
+  color: #6b6b6b !important;
+}
+@media (max-width: 959px) {
+  .sf-3d-credit {
+    position: static;
+    margin-top: 8px;
+  }
+}
+
 .sf-section {
   padding: 48px 0 8px;
 }

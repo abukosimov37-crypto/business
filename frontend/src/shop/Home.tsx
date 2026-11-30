@@ -4,6 +4,7 @@ import { useI18n } from '../i18n'
 import { Icon } from '../components/Icon'
 import { get, useTitle, type Home as HomeData } from './api'
 import { Rail } from './ProductCard'
+import { Hero3D } from './Hero3D'
 
 export default function Home() {
   const { t } = useI18n()
@@ -15,7 +16,6 @@ export default function Home() {
     get<HomeData>('/api/public/home').then(setD).catch(() => setFailed(true))
   }, [])
 
-  const hero = d?.new.find((p) => p.photo)
   const sections = d?.sections.filter((s) => s.count > 0) ?? []
 
   return (
@@ -31,15 +31,9 @@ export default function Home() {
               <Link to="/shop/c/new" className="sf-btn sf-btn-light">{t('shop.navNew')}</Link>
             </div>
           </div>
-          <div className="sf-hero-media" aria-hidden={!hero}>
+          <div className="sf-hero-media">
             <span className="sf-hero-word" aria-hidden="true">NYXO</span>
-            {hero ? (
-              <Link to={`/shop/p/${hero.id}`} className="sf-hero-shot" aria-label={hero.name}>
-                <img src={hero.photo!} alt={hero.name} fetchPriority="high" />
-              </Link>
-            ) : (
-              <span className="sf-hero-shot sf-hero-placeholder"><Icon name="shoe" size={120} /></span>
-            )}
+            <Hero3D />
           </div>
         </div>
       </section>
