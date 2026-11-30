@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session, selectinload
 from app import barcode_lookup
 from app.audit import audit
 from app.barcodes import generate_barcode
+from app.brands import POPULAR_BRANDS, POPULAR_CATEGORIES, canonical_brand, merge
 from app.deps import DB, require
 from app.media import MAX_UPLOAD_BYTES, BadImage, delete_media, save_product_photo
 from app.models import (
@@ -203,7 +204,13 @@ def products_meta(db: DB, _: Viewer) -> dict:
                         .order_by(Product.brand)).all()
     cats = db.scalars(select(Product.category).where(Product.category != "").distinct()
                       .order_by(Product.category)).all()
-    return {"brands": list(brands), "categories": list(cats), "low_stock": LOW_STOCK}
+    # Свои бренды и категории + популярные (подсказки при заведении товара)
+    return {"brands": merge(list(brands), POPULAR_BRANDS),
+            "categories": merge(list(cats), POPULAR_CATEGORIES), "low_stock": LOW_STOCK}
+
+
+def _known_brands(db: Session) -> list[str]:
+    return list(db.scalars(select(Product.brand).where(Product.brand != "").distinct()).all())
 
 
 @router.get("/variants")
@@ -287,8 +294,8 @@ def create_product(data: ProductIn, request: Request, db: DB, user: Editor) -> d
     codes = [v.barcode for v in data.variants if v.barcode]
     if len(codes) != len(set(codes)):
         raise _err(409, "barcode_taken")
-    p = Product(name=data.name, brand=data.brand, category=data.category, audience=data.audience,
-                description=data.description)
+    p = Product(name=data.name, brand=canonical_brand(data.brand, _known_brands(db)),
+                category=data.category, audience=data.audience, description=data.description)
     db.add(p)
     db.flush()
     audit(db, user_id=user.id, action="product_create", entity="product", entity_id=p.id,
@@ -305,6 +312,8 @@ def update_product(product_id: int, data: ProductUpdate, request: Request, db: D
     p = _load(db, product_id)
     old, new = {}, {}
     for field, value in data.model_dump(exclude_none=True).items():
+        if field == "brand":
+            value = canonical_brand(value, [b for b in _known_brands(db) if b != p.brand])
         if field == "name" and not value:
             raise _err(422, "validation")
         if getattr(p, field) != value:

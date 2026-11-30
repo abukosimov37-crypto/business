@@ -139,7 +139,8 @@ def test_search_and_filters(client, mgr):
     assert names(stock="low") == ["Лоферы Classic"]
     assert names(stock="out") == ["Кроссовки Urban Run"]  # размер 41 закончился
     meta = client.get("/api/products/meta", headers=mgr).json()
-    assert meta["brands"] == ["Oxford", "Runner"]
+    # свои бренды + популярные для подсказок
+    assert {"Oxford", "Runner", "Nike", "Adidas"} <= set(meta["brands"])
 
 
 def test_archive_hides_from_list(client, mgr):
