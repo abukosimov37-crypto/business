@@ -7,6 +7,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="SHOP_", extra="ignore")
 
     database_url: str = "postgresql+psycopg://shop:shop@localhost:5432/shop"
+    # Версия кода (git-коммит) — ставит deploy/update.sh; видна в /api/health
+    version: str = "dev"
     # ОБЯЗАТЕЛЬНО заменить в продакшене (длинная случайная строка)
     jwt_secret: str = "dev-secret-change-me-dev-secret-change-me"
     jwt_algorithm: str = "HS256"

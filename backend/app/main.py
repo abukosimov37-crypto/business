@@ -55,4 +55,4 @@ app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
 def health() -> dict:
     with engine.connect() as conn:
         conn.execute(text("SELECT 1"))
-    return {"status": "ok"}
+    return {"status": "ok", "version": settings.version}

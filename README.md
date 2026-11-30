@@ -103,6 +103,10 @@ curl -fsSL https://raw.githubusercontent.com/abukosimov37-crypto/business/main/d
 Caddy сам получает HTTPS-сертификат Let's Encrypt. Повторный запуск безопасен.
 
 * Обновление: `bash /opt/shop/deploy/update.sh` (сначала делает бэкап).
+* Автообновление из GitHub (включается один раз:
+  `cd /opt/shop && git pull && bash deploy/autodeploy-setup.sh`): сервер каждые 3 минуты
+  проверяет ветку `main` и сам обновляется. Журнал: `tail -n 50 /var/log/shop-autodeploy.log`,
+  текущая версия: `https://домен/api/health`. Выключить: `rm /etc/cron.d/shop-autodeploy`.
 * Журнал ошибок: `cd /opt/shop && docker compose logs --tail=100 api`.
 * Бэкап: каждый день в 03:30 по Душанбе. На сервере — база 14 дней, фото 7 дней.
   В облако (Google Диск): `bash /opt/shop/deploy/backup-setup.sh` — база за 30 дней,

@@ -3,11 +3,17 @@ import { useI18n } from '../i18n'
 
 // 3D-кроссовок на главной. Просмотрщик (model-viewer + three.js) грузится отдельно и
 // только здесь; пока он загружается — видна картинка-заставка той же модели.
-// Модель: белые кроссовки, построены нейросетью TripoSR из фото (см. public/3d/README.txt).
-const MODEL = '/3d/af1.glb'
-const POSTER = '/3d/af1-poster.webp'
+// Модель: белые кроссовки, построены нейросетью TripoSR из фото, на бока наложено само фото
+// (см. public/3d/README.txt).
+const MODEL = '/3d/af1.glb?v=2'
+const POSTER = '/3d/af1-poster.webp?v=2'
+// Плавное покачивание вокруг бокового вида: лучшие ракурсы модели из одного фото
+const BASE_THETA = 180
+const SWAY = 35
+const PHI = 74
+const orbit = (theta: number) => `${theta}deg ${PHI}deg 105%`
 
-type ModelViewerEl = HTMLElement & { loaded?: boolean }
+type ModelViewerEl = HTMLElement & { loaded?: boolean; cameraOrbit: string }
 
 // Экономия трафика, 2G или очень слабый телефон — 3D только по кнопке
 function lightMode() {
@@ -52,6 +58,29 @@ export function Hero3D() {
     return () => el.removeEventListener('load', onLoad)
   }, [ready])
 
+  // Покачивание; пока покупатель крутит модель сам — пауза, через 2,5 с продолжаем
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !loaded || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let raf = 0
+    let pausedUntil = 0
+    const start = performance.now()
+    const tick = (now: number) => {
+      if (now > pausedUntil) el.cameraOrbit = orbit(BASE_THETA + SWAY * Math.sin((now - start) / 2600))
+      raf = requestAnimationFrame(tick)
+    }
+    const pause = () => { pausedUntil = Infinity }
+    const resume = () => { pausedUntil = performance.now() + 2500 }
+    el.addEventListener('pointerdown', pause)
+    window.addEventListener('pointerup', resume)
+    raf = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(raf)
+      el.removeEventListener('pointerdown', pause)
+      window.removeEventListener('pointerup', resume)
+    }
+  }, [loaded])
+
   return (
     <div className="sf-3d">
       {ready ? (
@@ -64,17 +93,14 @@ export function Hero3D() {
           'camera-controls': '',
           'disable-zoom': '',
           'disable-pan': '',
-          'auto-rotate': '',
-          'auto-rotate-delay': '0',
-          'rotation-per-second': '24deg',
           'interaction-prompt': 'none',
           'touch-action': 'pan-y',
-          'camera-orbit': '-40deg 72deg 105%',
+          'camera-orbit': orbit(BASE_THETA),
           'field-of-view': '28deg',
-          // Белая модель без текстуры: мягкий свет и тень показывают объём
-          'shadow-intensity': '1.4',
-          'shadow-softness': '0.6',
-          exposure: '0.5',
+          // На модели уже фото со своим светом — освещение мягкое, тень подчёркивает объём
+          'shadow-intensity': '1.2',
+          'shadow-softness': '0.7',
+          exposure: '0.9',
           'tone-mapping': 'neutral',
           'environment-image': 'neutral',
           loading: 'eager',

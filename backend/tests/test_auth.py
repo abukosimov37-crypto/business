@@ -10,7 +10,7 @@ from tests.conftest import PASSWORD, auth_headers, login
 
 
 def test_health(client):
-    assert client.get("/api/health").json() == {"status": "ok"}
+    assert client.get("/api/health").json() == {"status": "ok", "version": "dev"}
 
 
 def test_password_stored_as_argon2_hash(db, users):

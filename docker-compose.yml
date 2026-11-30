@@ -27,6 +27,7 @@ services:
       SHOP_CORS_ORIGINS: https://${DOMAIN}
       SHOP_ENVIRONMENT: prod
       SHOP_MEDIA_DIR: /app/media
+      SHOP_VERSION: ${APP_VERSION:-unknown}
     volumes:
       - media:/app/media
 
