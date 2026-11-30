@@ -41,6 +41,8 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/media\//],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Обработчики push-уведомлений (public/push-sw.js)
+        importScripts: ['push-sw.js'],
         // Фото-превью товаров — из кэша, чтобы были видны без сети
         runtimeCaching: [
           {

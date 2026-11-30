@@ -13,6 +13,7 @@ from app.routers import (
     notifications,
     products,
     purchases,
+    push,
     reports,
     sales,
     shop,
@@ -46,6 +47,7 @@ app.include_router(notifications.router)
 app.include_router(reports.router)
 app.include_router(shop.router)
 app.include_router(debts.router)
+app.include_router(push.router)
 
 Path(settings.media_dir).mkdir(parents=True, exist_ok=True)
 app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")

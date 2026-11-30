@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react'
 import { api, ApiError, getTokens, loginRequest, logoutRequest, setOnLogout } from '../api/client'
 import { clearOffline, startOffline } from '../offline/queue'
+import { disablePush } from '../lib/push'
 
 export type Me = {
   id: number
@@ -77,6 +78,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const logout = useCallback(async () => {
+    // Телефон перестаёт получать уведомления этого сотрудника (пока ещё есть токен)
+    await disablePush().catch(() => {})
     await logoutRequest()
     await clearOffline()
     clear()

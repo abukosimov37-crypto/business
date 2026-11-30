@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from app import push
 from app.deps import DB, CurrentUser
 from app.models import Notification, Permission, Role, RolePermission, User
 from app.permissions import P
@@ -24,8 +25,12 @@ def managers(db: Session) -> list[User]:
 
 def notify(db: Session, users: list[User], kind: str, title: str, body: str = "",
            data: dict | None = None) -> None:
-    for uid in {u.id for u in users}:
+    ids = {u.id for u in users}
+    for uid in ids:
         db.add(Notification(user_id=uid, kind=kind, title=title, body=body, data=data))
+    # То же — push-сообщением на телефоны (уйдёт после commit)
+    if ids:
+        push.queue(db, ids, kind, title, body, data)
 
 
 def notification_out(n: Notification) -> dict:

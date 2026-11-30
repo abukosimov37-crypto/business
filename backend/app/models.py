@@ -438,6 +438,29 @@ class Notification(Timestamped, Base):
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class PushSubscription(Timestamped, Base):
+    """Подписка телефона/браузера сотрудника на push-уведомления (Web Push)."""
+
+    __tablename__ = "push_subscriptions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    endpoint: Mapped[str] = mapped_column(Text, unique=True)
+    p256dh: Mapped[str] = mapped_column(String(255))
+    auth: Mapped[str] = mapped_column(String(64))
+    user_agent: Mapped[str] = mapped_column(String(255), default="", server_default="")
+    last_ok_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AppSecret(Base):
+    """Служебные ключи приложения, создаются автоматически (например, ключ VAPID для push)."""
+
+    __tablename__ = "app_secrets"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(Text)
+
+
 class AuditLog(Base):
     __tablename__ = "audit_log"
 
@@ -455,6 +478,7 @@ class AuditLog(Base):
 
 
 __all__ = [
+    "AppSecret",
     "AuditLog",
     "Currency",
     "Customer",
@@ -472,6 +496,7 @@ __all__ = [
     "Product",
     "ProductPhoto",
     "Purchase",
+    "PushSubscription",
     "PurchaseItem",
     "RefreshToken",
     "Role",

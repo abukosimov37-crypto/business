@@ -95,16 +95,19 @@ export function Switch({
   checked,
   onChange,
   disabled,
+  hideLabel,
 }: {
   label: string
   checked: boolean
   onChange: (v: boolean) => void
   disabled?: boolean
+  /** подпись только для экранного диктора (видимая подпись стоит рядом) */
+  hideLabel?: boolean
 }) {
   const id = useId()
   return (
     <div className="switch-row">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : undefined}>{label}</label>
       <span className="switch">
         <input
           id={id}

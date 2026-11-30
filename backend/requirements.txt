@@ -11,3 +11,4 @@ python-multipart
 Pillow==12.3.0
 openpyxl==3.1.5
 reportlab==4.4.4
+pywebpush==2.5.0

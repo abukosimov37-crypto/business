@@ -7,6 +7,7 @@ import { pendingOf, useOfflineQueue } from '../offline/queue'
 import { fmtDateTime } from '../lib/time'
 import { Icon } from '../components/Icon'
 import { LangSwitch } from '../components/LangSwitch'
+import { PushSettings } from '../components/PushSettings'
 import { Alert, Button, Sheet, TextField, initials, useErrorText } from '../components/ui'
 
 export default function Profile() {
@@ -105,6 +106,8 @@ export default function Profile() {
             </li>
           </ul>
         </section>
+
+        <PushSettings />
 
         <section className="card lang-row">
           <span>{t('lang.title')}</span>
