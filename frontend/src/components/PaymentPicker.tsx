@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import { useI18n, type MessageKey } from '../i18n'
 import { useAuth } from '../auth/AuthContext'
 import { Chips } from './product'

@@ -183,3 +183,14 @@
   font-weight: 700;
   font-size: var(--text-sm);
 }
+.debt-amount {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+}
+.debt-amount > div {
+  display: flex;
+  flex-direction: column;
+}

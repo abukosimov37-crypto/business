@@ -32,6 +32,7 @@ export default function Orders() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<number | null>(null)
   const [cancelling, setCancelling] = useState<Order | null>(null)
+  const [paying, setPaying] = useState<Order | null>(null)
 
   const load = useCallback(() => {
     setError(null)
@@ -41,10 +42,10 @@ export default function Orders() {
   }, [filter, errorText])
   useEffect(load, [load])
 
-  async function move(o: Order, status: Status) {
+  async function move(o: Order, status: Status, method?: string) {
     setBusy(o.id)
     try {
-      await api(`/api/orders/${o.id}/status`, { method: 'POST', body: JSON.stringify({ status }) })
+      await api(`/api/orders/${o.id}/status`, { method: 'POST', body: JSON.stringify({ status, ...(method ? { method } : {}) }) })
       load()
     } catch (e) {
       setError(errorText(e))
@@ -113,7 +114,7 @@ export default function Orders() {
               {o.next.length > 0 && (
                 <div className="actions-row">
                   {next && o.next.includes(next) && (
-                    <Button loading={busy === o.id} onClick={() => move(o, next)}>
+                    <Button loading={busy === o.id} onClick={() => (next === 'paid' ? setPaying(o) : move(o, next))}>
                       <Icon name="check" size={18} />{t(`orders.to.${next}` as MessageKey)}
                     </Button>
                   )}
@@ -126,6 +127,18 @@ export default function Orders() {
           )
         })}
       </div>
+      {paying && (
+        <Sheet title={t('orders.payTitle', { id: paying.id })} onClose={() => setPaying(null)}>
+          <div className="stack">
+            <p className="list-item-sub">{paying.name} · <b className="money">{formatMoney(paying.total_minor)}</b></p>
+            {(['cash', 'card', 'transfer'] as const).map((m) => (
+              <Button key={m} size="lg" variant="secondary" block onClick={() => { const o = paying; setPaying(null); move(o, 'paid', m) }}>
+                {t(`pay.${m}`)}
+              </Button>
+            ))}
+          </div>
+        </Sheet>
+      )}
       {cancelling && <CancelOrder order={cancelling} onClose={() => setCancelling(null)} onDone={() => { setCancelling(null); load() }} />}
     </main>
   )

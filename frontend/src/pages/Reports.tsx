@@ -21,6 +21,8 @@ type Report = {
   by_seller: (Row & { seller_id: number; name: string })[]
   top_products: (Row & { product_id: number; name: string })[]
   expenses?: { total_minor: number; by_category: Record<string, number> }
+  by_method: Partial<Record<'cash' | 'card' | 'transfer', number>>
+  credit_given_minor: number
   net_profit_minor?: number
 }
 type Range = 'today' | 'week' | 'month' | 'custom'
@@ -108,12 +110,17 @@ export default function Reports() {
     <main className="page">
       <header className="page-header">
         <h1 className="page-title">{t('nav.reports')}</h1>
-        {can('report.finance') && (
-          <Link to="/expenses" className="btn btn-secondary list-link">
-            <Icon name="wallet" size={20} />
-            {t('exp.title')}
-          </Link>
-        )}
+        <div className="row" style={{ flex: 'none', gap: 'var(--s-2)' }}>
+          {can('debt.view') && (
+            <Link to="/debts" className="btn btn-secondary list-link">{t('debts.title')}</Link>
+          )}
+          {can('report.finance') && (
+            <Link to="/expenses" className="btn btn-secondary list-link btn-icon-mobile" aria-label={t('exp.title')}>
+              <Icon name="wallet" size={20} />
+              <span className="btn-text">{t('exp.title')}</span>
+            </Link>
+          )}
+        </div>
       </header>
 
       <div className="stack">
@@ -197,6 +204,18 @@ export default function Reports() {
                 ) : (
                   <BarChart bars={bars} format={compact} label={t('reports.revenueBy', { by: '' })} />
                 )}
+              </section>
+            )}
+
+            {(Object.keys(rep.by_method).length > 0 || rep.credit_given_minor > 0) && (
+              <section>
+                <h2 className="section-title">{t('reports.cash')}</h2>
+                <div className="card purchase-total">
+                  {(['cash', 'card', 'transfer'] as const).map((m) => (
+                    <div key={m}><span>{t(`pay.${m}`)}</span><b className="money">{formatMoney(rep.by_method[m] ?? 0)}</b></div>
+                  ))}
+                  {rep.credit_given_minor > 0 && <div><span>{t('reports.creditGiven')}</span><b className="money">{formatMoney(rep.credit_given_minor)}</b></div>}
+                </div>
               </section>
             )}
 

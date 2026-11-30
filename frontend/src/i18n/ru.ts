@@ -391,6 +391,7 @@ const ru = {
   'orders.no': 'Заказ №{id}',
   'orders.cancel': 'Отменить заказ',
   'orders.cancelShort': 'Отменить',
+  'orders.payTitle': 'Как оплачен заказ №{id}?',
   'orders.cancelTitle': 'Отмена заказа №{id}',
   'orders.cancelHint': 'Товар вернётся на склад, продажа будет отменена.',
   'orders.s.new': 'Новые',

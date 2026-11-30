@@ -9,7 +9,7 @@ export const TABS: Tab[] = [
   { to: '/scanner', label: 'nav.scanner', icon: 'scan', perm: 'scan' },
   { to: '/stock', label: 'nav.stock', icon: 'box', perm: 'product.view', match: ['/labels', '/purchases', '/admin/stock'] },
   { to: '/orders', label: 'nav.orders', icon: 'bag', perm: 'order.manage' },
-  { to: '/reports', label: 'nav.reports', icon: 'chart', perm: 'report.sales', match: ['/expenses'] },
+  { to: '/reports', label: 'nav.reports', icon: 'chart', perm: 'report.sales', match: ['/expenses', '/debts'] },
   { to: '/profile', label: 'nav.profile', icon: 'user', match: ['/users', '/notifications', '/audit', '/admin/sales'] },
 ]
 
@@ -30,7 +30,8 @@ export const SIDE: { title?: MessageKey; items: SideItem[] }[] = [
       { to: '/purchases', label: 'purchase.list', icon: 'truck', perms: ['purchase.create', 'report.finance'] },
       { to: '/orders', label: 'nav.orders', icon: 'bag', perms: ['order.manage'] },
       { to: '/reports', label: 'nav.reports', icon: 'chart', perms: ['report.sales'] },
-      { to: '/expenses', label: 'exp.title', icon: 'wallet', perms: ['report.finance'] },
+      { to: '/debts', label: 'debts.title', icon: 'wallet', perms: ['debt.view'] },
+      { to: '/expenses', label: 'exp.title', icon: 'receipt', perms: ['report.finance'] },
     ],
   },
   {

@@ -14,6 +14,7 @@ import Sales from './pages/Sales'
 import Notifications from './pages/Notifications'
 import Reports from './pages/Reports'
 import Expenses from './pages/Expenses'
+import Debts from './pages/Debts'
 import AdminStock from './pages/admin/AdminStock'
 import AdminSales from './pages/admin/AdminSales'
 import Audit from './pages/admin/Audit'
@@ -63,6 +64,7 @@ export default function StaffApp() {
         <Route path="orders" element={<RequirePerm perm="order.manage"><Suspense fallback={null}><Orders /></Suspense></RequirePerm>} />
         <Route path="login" element={<Navigate to="/" replace />} />
         <Route path="reports" element={<RequirePerm perm="report.sales"><Reports /></RequirePerm>} />
+        <Route path="debts" element={<RequirePerm perm="debt.view"><Debts /></RequirePerm>} />
         <Route path="expenses" element={<RequirePerm perm="report.finance"><Expenses /></RequirePerm>} />
         <Route path="admin/stock" element={<RequirePerm perm="product.view"><AdminStock /></RequirePerm>} />
         <Route path="admin/sales" element={<RequirePerm perm="report.sales"><AdminSales /></RequirePerm>} />
