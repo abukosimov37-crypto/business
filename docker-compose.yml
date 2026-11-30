@@ -57,14 +57,13 @@ services:
       BACKUP_REMOTE: ${BACKUP_REMOTE:-}
     volumes:
       - ./deploy/backup.sh:/backup.sh:ro
-      - ./deploy/rclone:/root/.config/rclone:ro
+      - ./deploy/backup-entry.sh:/backup-entry.sh:ro
+      # rclone обновляет токен Google в этом файле — нужен доступ на запись
+      - ./deploy/rclone:/root/.config/rclone
       - backups:/backups
       - media:/media:ro
-    # каждый день в 03:30 по времени сервера
-    entrypoint: >
-      sh -c "apk add --no-cache rclone >/dev/null &&
-             echo '30 3 * * * /backup.sh >> /proc/1/fd/1 2>&1' | crontab - &&
-             crond -f"
+    # каждый день в 03:30 по Душанбе (см. backup-entry.sh)
+    entrypoint: ["/bin/sh", "/backup-entry.sh"]
 
 volumes:
   pgdata:

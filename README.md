@@ -104,9 +104,10 @@ Caddy сам получает HTTPS-сертификат Let's Encrypt. Повт
 
 * Обновление: `bash /opt/shop/deploy/update.sh` (сначала делает бэкап).
 * Журнал ошибок: `cd /opt/shop && docker compose logs --tail=100 api`.
-* Бэкап: каждый день в 03:30, хранится 14 дней на сервере и копируется за его пределы
-  через rclone. Настройка: `rclone config` → положить `rclone.conf` в `deploy/rclone/`,
-  указать `BACKUP_REMOTE` в `.env`. Без этого копии лежат только на сервере.
+* Бэкап: каждый день в 03:30 по Душанбе. На сервере — база 14 дней, фото 7 дней.
+  В облако (Google Диск): `bash /opt/shop/deploy/backup-setup.sh` — база за 30 дней,
+  фото докачиваются по мере появления и не удаляются из облака. Статус последнего
+  бэкапа: `docker compose exec backup cat /backups/STATUS.txt`.
 * Восстановление: `pg_restore -h db -U shop -d shop --clean db_<дата>.dump`.
 
 ## Роли
