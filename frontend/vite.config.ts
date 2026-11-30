@@ -34,6 +34,10 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Новая версия включается сразу, не дожидаясь команды от страницы:
+        // иначе телефон со старой версией в кэше никогда не получит новую
+        skipWaiting: true,
+        clientsClaim: true,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/media\//],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
