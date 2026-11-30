@@ -5,8 +5,8 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
-RUN useradd -r -u 10001 app && mkdir -p /app/media && chown app /app/media
-USER app
+RUN useradd -r -u 10001 app && mkdir -p /app/media && chown app:app /app/media
 EXPOSE 8000
-# Миграции при старте, затем сервер. Прокси (Caddy) — единственный, кто видит API.
-CMD ["sh", "-c", "alembic upgrade head && python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers --forwarded-allow-ips='*'"]
+# entrypoint.sh: права на том с фото, затем от пользователя app — миграции и сервер.
+# Прокси (Caddy) — единственный, кто видит API.
+CMD ["/bin/sh", "/app/entrypoint.sh"]
