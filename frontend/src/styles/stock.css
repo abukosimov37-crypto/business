@@ -403,3 +403,58 @@
 .move-minus {
   color: var(--danger);
 }
+
+/* Данные по штрихкоду из интернета (новый товар) */
+.lookup-note {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.lookup-card {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border-radius: var(--r-lg);
+  background: var(--success-soft);
+}
+.lookup-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-weight: 600;
+  color: var(--success);
+  font-size: var(--text-sm);
+}
+.lookup-sub {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+.lookup-photo {
+  position: relative;
+  padding: 0;
+  border: 2px solid transparent;
+  cursor: pointer;
+  opacity: 0.55;
+  background: var(--surface);
+}
+.lookup-photo[data-on] {
+  border-color: var(--success);
+  opacity: 1;
+}
+.lookup-tick {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--success);
+  color: #fff;
+}

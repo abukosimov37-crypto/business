@@ -10,6 +10,20 @@ import { Alert, Button, TextField, useErrorText } from '../components/ui'
 import { MetaLists, TextArea } from './ProductDetail'
 import { parseMoney } from '../lib/money'
 
+type Lookup = {
+  found: boolean
+  name: string
+  brand: string
+  category: string
+  description: string
+  images: string[]
+}
+type LookupState =
+  | { kind: 'idle' }
+  | { kind: 'searching'; code: string }
+  | { kind: 'done'; code: string; data: Lookup }
+  | { kind: 'failed'; code: string }
+
 type Row = { key: number; size: string; barcode: string; price: string; cost: string; qty: string }
 
 let rowKey = 0
@@ -45,6 +59,36 @@ export default function ProductNew() {
     api<ProductsMeta>('/api/products/meta').then(setMeta).catch(() => {})
   }, [])
 
+  // Поиск данных о товаре по штрихкоду в открытых базах (через наш сервер)
+  const [lookup, setLookup] = useState<LookupState>({ kind: 'idle' })
+  const [picked, setPicked] = useState<number[]>([])
+  async function findByBarcode(code: string) {
+    code = code.trim()
+    if (code.length < 8 || !/^\d+$/.test(code)) return
+    if (lookup.kind !== 'idle' && lookup.code === code) return
+    setLookup({ kind: 'searching', code })
+    try {
+      const data = await api<Lookup>(`/api/products/lookup/${encodeURIComponent(code)}`)
+      setLookup({ kind: 'done', code, data })
+      if (data.found) {
+        // Заполняем только пустые поля — введённое вручную не трогаем
+        setName((v) => v || data.name)
+        setBrand((v) => v || data.brand)
+        setCategory((v) => v || data.category)
+        setDescription((v) => v || data.description)
+        setPicked(data.images.length ? [0] : [])
+      }
+    } catch {
+      setLookup({ kind: 'failed', code })
+    }
+  }
+  useEffect(() => {
+    const code = params.get('barcode')
+    if (code) findByBarcode(code)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const found = lookup.kind === 'done' && lookup.data.found ? lookup : null
+
   const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files])
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews])
 
@@ -75,11 +119,22 @@ export default function ProductNew() {
         method: 'POST',
         body: JSON.stringify({ name, brand, category, description, variants }),
       })
-      if (files.length) {
-        setBusy(t('product.photosUploading', { done: 0, total: files.length }))
+      const fromWeb = found ? picked : []
+      const total = files.length + fromWeb.length
+      if (total) {
+        setBusy(t('product.photosUploading', { done: 0, total }))
         await uploadPhotos(created.id, files, (done) =>
-          setBusy(t('product.photosUploading', { done, total: files.length })),
+          setBusy(t('product.photosUploading', { done, total })),
         )
+        let done = files.length
+        for (const index of fromWeb) {
+          // Фото из интернета скачивает сервер; не получилось одно — идём дальше
+          await api(`/api/products/${created.id}/photos/from-lookup`, {
+            method: 'POST',
+            body: JSON.stringify({ barcode: found!.code, index }),
+          }).catch(() => {})
+          setBusy(t('product.photosUploading', { done: ++done, total }))
+        }
       }
       // Товар заводили из прихода — возвращаемся в приход и добавляем его туда
       const back = params.get('back') === 'purchase' && created.variants[0]
@@ -104,6 +159,45 @@ export default function ProductNew() {
       </header>
 
       <form className="stack" onSubmit={submit} noValidate>
+        {lookup.kind === 'searching' && (
+          <div className="lookup-note" role="status">
+            <span className="spinner" aria-hidden="true" />
+            {t('lookup.searching')}
+          </div>
+        )}
+        {lookup.kind === 'done' && !lookup.data.found && (
+          <div className="lookup-note" role="status">{t('lookup.notFound')}</div>
+        )}
+        {lookup.kind === 'failed' && (
+          <div className="lookup-note" role="status">{t('lookup.failed')}</div>
+        )}
+        {found && (
+          <div className="lookup-card" role="status">
+            <div className="lookup-head">
+              <Icon name="check" size={18} />
+              <span>{t('lookup.found')}</span>
+            </div>
+            {found.data.images.length > 0 && (
+              <>
+                <div className="lookup-sub">{t('lookup.photosHint')}</div>
+                <div className="photo-strip">
+                  {found.data.images.map((src, i) => {
+                    const on = picked.includes(i)
+                    return (
+                      <button key={src} type="button" className="pimg lookup-photo" data-on={on || undefined}
+                        aria-pressed={on} aria-label={t('lookup.photo', { n: i + 1 })}
+                        onClick={() => setPicked((ps) => (on ? ps.filter((x) => x !== i) : [...ps, i]))}>
+                        <img src={src} alt="" className="loaded" referrerPolicy="no-referrer"
+                          onError={(e) => { (e.currentTarget.parentElement as HTMLElement).hidden = true; setPicked((ps) => ps.filter((x) => x !== i)) }} />
+                        {on && <span className="lookup-tick"><Icon name="check" size={14} /></span>}
+                      </button>
+                    )
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+        )}
         <section className="stack">
           <h2 className="section-title" style={{ padding: 0 }}>{t('product.photos')}</h2>
           <div className="photo-strip">
@@ -149,7 +243,8 @@ export default function ProductNew() {
             </div>
             <TextField label={t('product.barcode')} value={r.barcode} inputMode="numeric" className="input mono"
               hint={t('product.barcodeAuto')}
-              onChange={(e) => update(r.key, { barcode: e.target.value.replace(/[^0-9A-Za-z-]/g, '') })} />
+              onChange={(e) => update(r.key, { barcode: e.target.value.replace(/[^0-9A-Za-z-]/g, '') })}
+              onBlur={() => { if (r.key === rows[0].key && !name.trim()) findByBarcode(r.barcode) }} />
             {rows.length > 1 && (
               <Button type="button" variant="ghost" onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}>
                 <Icon name="trash" size={18} />

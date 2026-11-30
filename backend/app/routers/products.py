@@ -2,11 +2,23 @@
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Path,
+    Query,
+    Request,
+    UploadFile,
+    status,
+)
+from pydantic import BaseModel, Field
 from sqlalchemy import exists, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
+from app import barcode_lookup
 from app.audit import audit
 from app.barcodes import generate_barcode
 from app.deps import DB, require
@@ -369,6 +381,49 @@ async def upload_photo(product_id: int, request: Request, db: DB, user: Editor,
     db.flush()
     audit(db, user_id=user.id, action="photo_add", entity="product", entity_id=p.id,
           new={"photo_id": ph.id, "url": url}, request=request)
+    db.commit()
+    return photo_out(ph)
+
+
+BARCODE_RE = r"^[0-9A-Za-z-]+$"
+
+
+class LookupPhotoIn(BaseModel):
+    barcode: str = Field(min_length=4, max_length=32, pattern=BARCODE_RE)
+    index: int = Field(ge=0, lt=barcode_lookup.MAX_IMAGES)
+
+
+@router.get("/products/lookup/{barcode}")
+def lookup_barcode(barcode: Annotated[str, Path(min_length=4, max_length=32, pattern=BARCODE_RE)],
+                   user: Editor) -> dict:
+    """Данные о товаре из открытых баз штрихкодов (для заполнения нового товара)."""
+    return barcode_lookup.lookup(barcode).as_dict()
+
+
+@router.post("/products/{product_id}/photos/from-lookup", status_code=status.HTTP_201_CREATED)
+def photo_from_lookup(product_id: int, data: LookupPhotoIn, request: Request, db: DB,
+                      user: Editor) -> dict:
+    """Сохраняет фото, найденное по штрихкоду. Клиент передаёт не ссылку, а номер фото
+    в результате поиска — сервер не скачивает произвольные адреса."""
+    p = _load(db, product_id)
+    if len(p.photos) >= MAX_PHOTOS:
+        raise _err(400, "too_many_photos", max=MAX_PHOTOS)
+    images = barcode_lookup.lookup(data.barcode).images
+    if data.index >= len(images):
+        raise _err(404, "not_found")
+    try:
+        raw = barcode_lookup.download_image(images[data.index])
+        url, thumb = save_product_photo(raw)
+    except BadImage as e:
+        raise _err(400, str(e)) from e
+    except Exception as e:
+        raise _err(502, "photo_download_failed") from e
+    ph = ProductPhoto(product_id=p.id, url=url, thumb_url=thumb,
+                      position=max((x.position for x in p.photos), default=-1) + 1)
+    db.add(ph)
+    db.flush()
+    audit(db, user_id=user.id, action="photo_add", entity="product", entity_id=p.id,
+          new={"photo_id": ph.id, "url": url, "from": images[data.index]}, request=request)
     db.commit()
     return photo_out(ph)
 
