@@ -14,7 +14,14 @@ type Item = { id?: number; color: string; photo: string; srcSet?: string; price_
 type Slide = { brand: string; name: string; items: Item[] }
 
 const FALLBACK: Slide[] = [
-  { brand: 'Nike', name: 'Air Force 1', items: [{ color: 'white', photo: '/hero/af1.webp', srcSet: '/hero/af1-800.webp 800w, /hero/af1.webp 1600w', cutout: true }] },
+  {
+    brand: 'Nike',
+    name: 'Air Force 1',
+    items: [
+      { color: 'white', photo: '/hero/af1.webp', srcSet: '/hero/af1-800.webp 800w, /hero/af1.webp 1600w', cutout: true },
+      { color: 'black', photo: '/hero/af1-black.webp', srcSet: '/hero/af1-black-800.webp 800w, /hero/af1-black.webp 1103w', cutout: true },
+    ],
+  },
   { brand: 'New Balance', name: '530', items: [{ color: 'white', photo: '/hero/nb530.webp', srcSet: '/hero/nb530-640.webp 640w, /hero/nb530.webp 945w', cutout: true }] },
 ]
 const AUTO_MS = 7000
