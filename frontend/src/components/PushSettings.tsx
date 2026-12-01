@@ -54,7 +54,7 @@ export function PushSettings() {
   if (state === null) return null
 
   return (
-    <section className="card stack">
+    <section className="card stack push-card">
       <div className="push-head">
         <Icon name="bell" />
         <div className="list-item-body">

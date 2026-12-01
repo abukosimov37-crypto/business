@@ -467,6 +467,9 @@
 }
 
 /* Профиль → уведомления на телефоне */
+.push-card {
+  padding: var(--s-4);
+}
 .push-head {
   display: flex;
   align-items: center;

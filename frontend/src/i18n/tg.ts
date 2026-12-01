@@ -33,6 +33,7 @@ const tg: Record<MessageKey, string> = {
   'profile.fullAccess': 'Дастрасии пурра',
   'profile.logout': 'Баромадан',
   'profile.users': 'Кормандон',
+  'profile.shop': 'Мағозаро кушодан (сайт)',
   'profile.changePassword': 'Иваз кардани парол',
   'profile.offline': 'Шабака нест',
 

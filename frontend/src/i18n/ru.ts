@@ -31,6 +31,7 @@ const ru = {
   'profile.fullAccess': 'Полный доступ',
   'profile.logout': 'Выйти',
   'profile.users': 'Сотрудники',
+  'profile.shop': 'Открыть магазин (сайт)',
   'profile.changePassword': 'Сменить пароль',
   'profile.offline': 'Нет сети',
 

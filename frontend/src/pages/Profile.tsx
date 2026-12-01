@@ -57,6 +57,13 @@ export default function Profile() {
 
         <section className="card">
           <ul className="list">
+            <li>
+              <Link to="/shop" className="list-item list-link">
+                <Icon name="bag" />
+                <span className="list-item-body">{t('profile.shop')}</span>
+                <span className="chevron"><Icon name="chevronRight" size={20} /></span>
+              </Link>
+            </li>
             {can('user.manage') && (
               <li>
                 <Link to="/users" className="list-item list-link">
