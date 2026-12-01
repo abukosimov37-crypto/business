@@ -10,11 +10,12 @@ import type { HeroSlide } from './api'
 // Слайды — товары с галочкой «в баннере». Пока таких нет — фото по умолчанию (белые кроссовки).
 // Фото товаров на белом фоне: фон «растворяется» в сером баннере (mix-blend-mode: multiply).
 
-type Item = { id?: number; color: string; photo: string; price_from_minor?: number; cutout?: boolean }
+type Item = { id?: number; color: string; photo: string; srcSet?: string; price_from_minor?: number; cutout?: boolean }
 type Slide = { brand: string; name: string; items: Item[] }
 
 const FALLBACK: Slide[] = [
-  { brand: 'Nike', name: 'Air Force 1', items: [{ color: 'white', photo: '/hero/af1.webp', cutout: true }] },
+  { brand: 'Nike', name: 'Air Force 1', items: [{ color: 'white', photo: '/hero/af1.webp', srcSet: '/hero/af1-800.webp 800w, /hero/af1.webp 1600w', cutout: true }] },
+  { brand: 'New Balance', name: '530', items: [{ color: 'white', photo: '/hero/nb530.webp', srcSet: '/hero/nb530-640.webp 640w, /hero/nb530.webp 945w', cutout: true }] },
 ]
 const AUTO_MS = 7000
 const MAX_TILT = 12
@@ -79,7 +80,8 @@ function SlideView({ slide, n, active, color, onColor }: { slide: Slide; n: numb
   const { t } = useI18n()
   const ref = useRef<HTMLDivElement>(null)
   const item = slide.items[Math.min(color, slide.items.length - 1)]
-  const href = item.id ? `/shop/p/${item.id}` : '/shop/c/all'
+  // Фото по умолчанию не привязано к товару — ведём в каталог этого бренда
+  const href = item.id ? `/shop/p/${item.id}` : `/shop/c/all?brand=${encodeURIComponent(slide.brand)}`
 
   // Наклон за мышкой (на телефоне палец листает слайды — наклон не нужен)
   function tilt(e: PointerEvent<HTMLDivElement>) {
@@ -101,7 +103,8 @@ function SlideView({ slide, n, active, color, onColor }: { slide: Slide; n: numb
         <Link to={href} className="sf-shoe-tilt" tabIndex={active ? 0 : -1} aria-label={`${slide.brand} ${slide.name}`}>
           <div className={`sf-shoe-float${slide.items.some((it) => !it.cutout) ? ' sf-shoe-bg' : ''}`}>
             {slide.items.map((it, i) => (
-              <img key={it.photo} src={it.photo} alt={i === color ? `${slide.brand} ${slide.name}` : ''}
+              <img key={it.photo} src={it.photo} srcSet={it.srcSet} sizes={it.srcSet ? '(max-width: 959px) 92vw, 640px' : undefined}
+                alt={i === color ? `${slide.brand} ${slide.name}` : ''}
                 className={`sf-shoe-img${it.cutout ? ' cutout' : ' blend'}${i === color ? ' on' : ''}`}
                 fetchPriority={n === 1 && i === 0 ? 'high' : 'auto'} loading={n === 1 ? 'eager' : 'lazy'} draggable={false} />
             ))}
