@@ -63,6 +63,7 @@ def public_product(p: Product, full: bool = False) -> dict:
         "brand": p.brand,
         "category": p.category,
         "audience": p.audience,
+        "color": p.color,
         "photo": p.photos[0].url if p.photos else None,
         "thumb": (p.photos[0].thumb_url or p.photos[0].url) if p.photos else None,
         # второе фото — витрина показывает его при наведении
@@ -179,7 +180,29 @@ def public_home(db: DB) -> dict:
         Product.brand != "", Product.id.in_(_public_base().with_only_columns(Product.id)))
         .distinct().order_by(Product.brand)).all()
     return {"new": [public_product(p) for p in newest], "sections": sections,
-            "brands": list(brands)}
+            "brands": list(brands), "hero": hero_slides(db)}
+
+
+def _model_key(p: Product) -> tuple[str, str]:
+    return (p.brand.strip().casefold(), p.name.strip().casefold())
+
+
+def hero_slides(db: DB) -> list[dict]:
+    """Баннер-карусель: товары с галочкой «в баннере», в наличии и с фото.
+    Одна модель (бренд + название) = один слайд, её цвета — кружки на слайде."""
+    rows = db.scalars(_public_base().where(Product.featured.is_(True))
+                      .where(exists().where(ProductPhoto.product_id == Product.id))
+                      .options(selectinload(Product.variants), selectinload(Product.photos))
+                      .order_by(Product.id).limit(40)).all()
+    groups: dict[tuple[str, str], list[Product]] = {}
+    for p in rows:  # порядок слайдов — как модели заводили: первая заведённая — первый слайд
+        groups.setdefault(_model_key(p), []).append(p)
+    out = []
+    for items in list(groups.values())[:8]:
+        out.append({"brand": items[0].brand, "name": items[0].name, "items": [
+            {"id": x.id, "color": x.color, "photo": x.photos[0].url,
+             "price_from_minor": public_product(x)["price_from_minor"]} for x in items]})
+    return out
 
 
 @router.get("/public/products/{product_id}")
@@ -199,6 +222,16 @@ def public_product_one(product_id: int, db: DB) -> dict:
         .options(selectinload(Product.variants), selectinload(Product.photos))
         .order_by(Product.id.desc()).limit(8)).all()
     out["related"] = [public_product(x) for x in related]
+    # Та же модель в других цветах (бренд + название совпадают)
+    siblings = db.scalars(
+        _public_base().where(func.lower(Product.brand) == p.brand.strip().lower(),
+                             func.lower(Product.name) == p.name.strip().lower())
+        .options(selectinload(Product.variants), selectinload(Product.photos))
+        .order_by(Product.id)).all()
+    if p.id not in {x.id for x in siblings}:
+        siblings = [p, *siblings]
+    out["colors"] = ([{"id": x.id, "color": x.color, "thumb": public_product(x)["thumb"]}
+                      for x in siblings] if len(siblings) > 1 else [])
     return out
 
 

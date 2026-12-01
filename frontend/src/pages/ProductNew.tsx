@@ -7,7 +7,7 @@ import { useAuth } from '../auth/AuthContext'
 import { useI18n } from '../i18n'
 import { Icon } from '../components/Icon'
 import { Alert, Button, TextField, useErrorText } from '../components/ui'
-import { AudiencePicker, MetaLists, TextArea, type AudienceValue } from './ProductDetail'
+import { AudiencePicker, ColorPicker, FeaturedSwitch, MetaLists, TextArea, type AudienceValue } from './ProductDetail'
 import { parseMoney } from '../lib/money'
 
 type Lookup = {
@@ -48,6 +48,8 @@ export default function ProductNew() {
   const [category, setCategory] = useState('')
   const [description, setDescription] = useState('')
   const [audience, setAudience] = useState<AudienceValue>('')
+  const [color, setColor] = useState('')
+  const [featured, setFeatured] = useState(false)
   const [params] = useSearchParams()
   // Из сканера: штрихкод отсканированного товара, которого нет в базе
   const [rows, setRows] = useState<Row[]>(() => [{ ...emptyRow(), barcode: params.get('barcode') ?? '' }])
@@ -118,7 +120,7 @@ export default function ProductNew() {
     try {
       created = await api<Product>('/api/products', {
         method: 'POST',
-        body: JSON.stringify({ name, brand, category, audience, description, variants }),
+        body: JSON.stringify({ name, brand, category, audience, color, featured, description, variants }),
       })
       const fromWeb = found ? picked : []
       const total = files.length + fromWeb.length
@@ -229,6 +231,8 @@ export default function ProductNew() {
         </div>
         <MetaLists meta={meta} />
         <AudiencePicker value={audience} onChange={setAudience} />
+        <ColorPicker value={color} onChange={setColor} />
+        <FeaturedSwitch value={featured} onChange={setFeatured} />
 
         <h2 className="section-title" style={{ padding: 'var(--s-2) 0 0' }}>{t('product.sizes')}</h2>
         {rows.map((r) => (

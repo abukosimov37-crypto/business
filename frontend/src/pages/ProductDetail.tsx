@@ -6,8 +6,9 @@ import { uploadPhotos } from '../api/products'
 import { useAuth } from '../auth/AuthContext'
 import { useI18n, type MessageKey } from '../i18n'
 import { Icon } from '../components/Icon'
-import { Alert, Button, Sheet, TextField, useErrorText } from '../components/ui'
+import { Alert, Button, Sheet, Switch, TextField, useErrorText } from '../components/ui'
 import { Chips, ProductImage, StockBadge } from '../components/product'
+import { COLORS, COLOR_CODES, isColor } from '../lib/colors'
 import { formatMoney, moneyInput, parseMoney } from '../lib/money'
 import { fmtDateTime } from '../lib/time'
 
@@ -234,6 +235,8 @@ function ProductSheet({ product, onClose, onSaved }: { product: Product; onClose
   const [brand, setBrand] = useState(product.brand)
   const [category, setCategory] = useState(product.category)
   const [audience, setAudience] = useState<AudienceValue>((product.audience ?? '') as AudienceValue)
+  const [color, setColor] = useState(product.color ?? '')
+  const [featured, setFeatured] = useState(!!product.featured)
   const [description, setDescription] = useState(product.description)
   const [meta, setMeta] = useState<ProductsMeta | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -250,7 +253,7 @@ function ProductSheet({ product, onClose, onSaved }: { product: Product; onClose
     try {
       onSaved(await api<Product>(`/api/products/${product.id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ name, brand, category, audience, description }),
+        body: JSON.stringify({ name, brand, category, audience, color, featured, description }),
       }))
     } catch (err) {
       setError(errorText(err))
@@ -269,6 +272,8 @@ function ProductSheet({ product, onClose, onSaved }: { product: Product; onClose
         </div>
         <MetaLists meta={meta} />
         <AudiencePicker value={audience} onChange={setAudience} />
+        <ColorPicker value={color} onChange={setColor} />
+        <FeaturedSwitch value={featured} onChange={setFeatured} />
         <TextArea label={t('product.description')} value={description} onChange={setDescription} />
         {error && <Alert>{error}</Alert>}
         <Button type="submit" size="lg" block loading={busy} disabled={!name.trim()}>
@@ -295,6 +300,34 @@ export function AudiencePicker({ value, onChange }: { value: AudienceValue; onCh
     <div className="field">
       <span className="field-label">{t('product.audience')}</span>
       <Chips options={opts} value={value} onChange={onChange} label={t('product.audience')} />
+    </div>
+  )
+}
+
+/** Цвет товара — кружки с оттенком (для баннера и «других цветов» на сайте) */
+export function ColorPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useI18n()
+  return (
+    <div className="field">
+      <span className="field-label">{t('shop.color')}{value && isColor(value) ? ` · ${t(`shop.color.${value}`)}` : ''}</span>
+      <div className="color-picker" role="radiogroup" aria-label={t('shop.color')}>
+        {COLOR_CODES.map((c) => (
+          <button key={c} type="button" role="radio" aria-checked={value === c} aria-label={t(`shop.color.${c}`)}
+            title={t(`shop.color.${c}`)} className={`color-dot${value === c ? ' on' : ''}`} style={{ background: COLORS[c] }}
+            onClick={() => onChange(value === c ? '' : c)} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** «Показывать в баннере на главной» */
+export function FeaturedSwitch({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
+  const { t } = useI18n()
+  return (
+    <div className="stack-tight">
+      <Switch label={t('product.featured')} checked={value} onChange={onChange} />
+      <p className="field-hint">{t('product.featuredHint')}</p>
     </div>
   )
 }

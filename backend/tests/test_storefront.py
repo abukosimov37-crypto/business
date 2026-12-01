@@ -73,3 +73,49 @@ def test_meta_by_audience(client, mgr):
     assert men["categories"] == ["Кроссовки"] and men["price_min_minor"] == 50000
     kids = client.get("/api/public/meta?audience=kids").json()
     assert kids["sizes"] == ["28"] and kids["categories"] == ["Сандалии"]
+
+
+def _photo(client, mgr, pid):
+    import io
+
+    from PIL import Image
+    b = io.BytesIO()
+    Image.new("RGB", (400, 300), "white").save(b, "JPEG")
+    r = client.post(f"/api/products/{pid}/photos", headers=mgr,
+                    files={"file": ("p.jpg", b.getvalue(), "image/jpeg")})
+    assert r.status_code == 201, r.text
+
+
+def test_hero_slides_group_colors_by_model(client, mgr):
+    def mk2(name, brand, color, featured=True, stock=3, photo=True):
+        r = client.post("/api/products", headers=mgr, json={
+            "name": name, "brand": brand, "color": color, "featured": featured,
+            "variants": [{"size": "42", "price_minor": 120000, "stock": stock}]})
+        assert r.status_code == 201, r.text
+        if photo:
+            _photo(client, mgr, r.json()["id"])
+        return r.json()
+
+    white = mk2("Air Force 1", "Nike", "white")
+    black = mk2("air force 1 ", "NIKE", "black")       # та же модель, другой цвет
+    nb = mk2("530", "New Balance", "grey")
+    mk2("Hidden", "X", "red", featured=False)           # не отмечен для баннера
+    mk2("Gone", "X", "red", stock=0)                    # нет в наличии
+    mk2("NoPhoto", "X", "red", photo=False)             # без фото
+    hero = client.get("/api/public/home").json()["hero"]
+    assert [(s["brand"], s["name"]) for s in hero] == [("Nike", "Air Force 1"),
+                                                       ("New Balance", "530")]
+    af1 = hero[0]["items"]
+    assert [i["color"] for i in af1] == ["white", "black"]
+    assert all(i["photo"].endswith(".webp") for i in af1)
+    assert af1[0]["id"] == white["id"] and af1[1]["id"] == black["id"]
+    assert white["color"] == "white" and white["featured"] is True
+    # страница товара — другие цвета той же модели
+    colors = client.get(f"/api/public/products/{white['id']}").json()["colors"]
+    assert [c["color"] for c in colors] == ["white", "black"]
+    assert client.get(f"/api/public/products/{nb['id']}").json()["colors"] == []
+    # снять с баннера
+    client.patch(f"/api/products/{nb['id']}", headers=mgr, json={"featured": False})
+    assert len(client.get("/api/public/home").json()["hero"]) == 1
+    assert client.patch(f"/api/products/{nb['id']}", headers=mgr,
+                        json={"color": "rainbow"}).status_code == 422

@@ -17,6 +17,8 @@ export type Product = {
   brand: string
   category: string
   audience?: string
+  color?: string
+  featured?: boolean
   description: string
   archived: boolean
   is_published: boolean

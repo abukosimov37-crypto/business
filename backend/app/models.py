@@ -172,6 +172,10 @@ class Product(Timestamped, Base):
     category: Mapped[str] = mapped_column(String(128), default="", server_default="", index=True)
     # Для кого: men / women / kids / unisex / "" (не указано) — разделы витрины
     audience: Mapped[str] = mapped_column(String(16), default="", server_default="", index=True)
+    # Цвет (код из COLORS в product_schemas) — для кружков цвета в баннере и на странице товара
+    color: Mapped[str] = mapped_column(String(16), default="", server_default="")
+    # Показывать в баннере-карусели на главной витрины
+    featured: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     description: Mapped[str] = mapped_column(Text, default="", server_default="")
     is_published: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     # Товар не удаляется (на него ссылаются продажи) — только архивируется

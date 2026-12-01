@@ -10,6 +10,7 @@ export type Card = {
   brand: string
   category: string
   audience: string
+  color: string
   photo: string | null
   thumb: string | null
   thumb2: string | null
@@ -19,9 +20,11 @@ export type Card = {
   sizes: string[]
 }
 export type PVariant = { id: number; size: string; price_minor: number; available: boolean; label: 'in_stock' | 'few' | 'нет'; left: number | null }
-export type Full = Card & { description: string; photos: { url: string; thumb: string }[]; variants: PVariant[]; related: Card[] }
+export type Full = Card & { description: string; photos: { url: string; thumb: string }[]; variants: PVariant[]; related: Card[]; colors: { id: number; color: string; thumb: string | null }[] }
 export type Meta = { sizes: string[]; brands: string[]; categories: string[]; price_min_minor: number; price_max_minor: number }
-export type Home = { new: Card[]; sections: { key: Audience; count: number; photo: string | null }[]; brands: string[] }
+export type HeroItem = { id: number; color: string; photo: string; price_from_minor: number }
+export type HeroSlide = { brand: string; name: string; items: HeroItem[] }
+export type Home = { new: Card[]; sections: { key: Audience; count: number; photo: string | null }[]; brands: string[]; hero: HeroSlide[] }
 
 export async function get<T>(path: string): Promise<T> {
   let res: Response

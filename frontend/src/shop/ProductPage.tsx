@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useI18n } from '../i18n'
 import { Icon } from '../components/Icon'
 import { Alert, useErrorText } from '../components/ui'
+import { COLORS, isColor } from '../lib/colors'
 import { formatMoney } from '../lib/money'
 import { get, isNew, useTitle, type Full } from './api'
 import { cart } from './cart'
@@ -95,6 +96,20 @@ export default function ProductPage() {
           <h1 className="sf-pdp-title">{p.brand && <span className="sf-pdp-brand">{p.brand}</span>}{p.name}</h1>
           {sub && <p className="sf-muted">{sub}</p>}
           <p className="sf-pdp-price">{formatMoney(v?.price_minor ?? p.price_from_minor)}</p>
+
+          {p.colors.length > 1 && (
+            <div className="sf-pdp-colors">
+              <span className="sf-size-head">{t('shop.color')}{isColor(p.color) ? `: ${t(`shop.color.${p.color}`)}` : ''}</span>
+              <div className="sf-pdp-swatches">
+                {p.colors.map((c) => (
+                  <Link key={c.id} to={`/shop/p/${c.id}`} replace className={c.id === p.id ? 'on' : ''} aria-current={c.id === p.id || undefined}
+                    aria-label={isColor(c.color) ? t(`shop.color.${c.color}`) : t('shop.otherColors')}>
+                    {c.thumb ? <img src={c.thumb} alt="" /> : <span className="color-dot" style={{ background: isColor(c.color) ? COLORS[c.color] : '#ddd' }} />}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="sf-size-head">
             <span className={needSize && !v ? 'sf-warn' : ''}>{t('shop.chooseSize')}</span>

@@ -26,6 +26,9 @@ class VariantIn(BaseModel):
 
 
 Audience = Literal["", "men", "women", "kids", "unisex"]
+# Цвета товара (названия — в переводах интерфейса shop.color.*)
+Color = Literal["", "white", "black", "grey", "beige", "brown", "blue", "lightblue", "green",
+                "red", "pink", "yellow", "orange", "purple", "multi"]
 
 
 class ProductIn(BaseModel):
@@ -33,6 +36,8 @@ class ProductIn(BaseModel):
     brand: str = Field(default="", max_length=128)
     category: str = Field(default="", max_length=128)
     audience: Audience = ""
+    color: Color = ""
+    featured: bool = False
     description: str = Field(default="", max_length=5000)
     variants: list[VariantIn] = Field(default_factory=list, max_length=60)
 
@@ -55,6 +60,8 @@ class ProductUpdate(BaseModel):
     brand: str | None = Field(default=None, max_length=128)
     category: str | None = Field(default=None, max_length=128)
     audience: Audience | None = None
+    color: Color | None = None
+    featured: bool | None = None
     description: str | None = Field(default=None, max_length=5000)
     archived: bool | None = None
     is_published: bool | None = None

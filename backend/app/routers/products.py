@@ -88,6 +88,8 @@ def product_out(p: Product, user: User) -> dict:
         "brand": p.brand,
         "category": p.category,
         "audience": p.audience,
+        "color": p.color,
+        "featured": p.featured,
         "description": p.description,
         "archived": p.archived,
         "is_published": p.is_published,
@@ -295,7 +297,8 @@ def create_product(data: ProductIn, request: Request, db: DB, user: Editor) -> d
     if len(codes) != len(set(codes)):
         raise _err(409, "barcode_taken")
     p = Product(name=data.name, brand=canonical_brand(data.brand, _known_brands(db)),
-                category=data.category, audience=data.audience, description=data.description)
+                category=data.category, audience=data.audience, color=data.color,
+                featured=data.featured, description=data.description)
     db.add(p)
     db.flush()
     audit(db, user_id=user.id, action="product_create", entity="product", entity_id=p.id,

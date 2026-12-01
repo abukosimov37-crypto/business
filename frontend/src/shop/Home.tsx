@@ -4,7 +4,7 @@ import { useI18n } from '../i18n'
 import { Icon } from '../components/Icon'
 import { get, useTitle, type Home as HomeData } from './api'
 import { Rail } from './ProductCard'
-import { HeroShoe } from './HeroShoe'
+import { HeroCarousel } from './HeroCarousel'
 
 export default function Home() {
   const { t } = useI18n()
@@ -32,8 +32,7 @@ export default function Home() {
             </div>
           </div>
           <div className="sf-hero-media">
-            <span className="sf-hero-word" aria-hidden="true">NYXO</span>
-            <HeroShoe />
+            {d || failed ? <HeroCarousel slides={d?.hero ?? []} /> : <div className="sf-hc sf-hc-loading" aria-hidden="true" />}
           </div>
         </div>
       </section>
