@@ -15,7 +15,7 @@ export function PayBox({ order }: { order: LastOrder }) {
   const amount = String(Math.round(order.total_minor / 100))
 
   async function copy(what: 'num' | 'sum') {
-    if (await copyText(what === 'num' ? ALIF_PAY_NUMBER.replace(/\s/g, '') : amount)) {
+    if (await copyText(what === 'num' ? ALIF_PAY_NUMBER.replace(/\D/g, '').replace(/^992(?=\d{9}$)/, '') : amount)) {
       setCopied(what)
       setTimeout(() => setCopied(null), 2000)
     }
