@@ -64,7 +64,8 @@ export function BarChart({ bars, format, height = 180, label }: { bars: Bar[]; f
 function niceTicks(max: number): number[] {
   const raw = max / 3
   const pow = 10 ** Math.floor(Math.log10(raw))
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= raw) ?? raw
+  // не меньше 1: целые величины (посетители) не дают делений 0,5 → повторяющихся «1»
+  const step = Math.max(1, [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= raw) ?? raw)
   const out = []
   for (let v = step; v < max + step; v += step) out.push(Math.round(v))
   return out

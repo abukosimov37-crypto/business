@@ -124,7 +124,14 @@ def build_report(db: DB, user: User, d_from: date, d_to: date, group: Group) -> 
     vis = db.execute(select(func.count(func.distinct(SiteVisit.visitor)),
                             func.coalesce(func.sum(SiteVisit.views), 0))
                      .where(SiteVisit.day >= d_from, SiteVisit.day <= d_to)).one()
-    out["site"] = {"visitors": int(vis[0]), "views": int(vis[1])}
+    vperiod = func.date_trunc(group, SiteVisit.day)
+    vis_by = db.execute(select(vperiod.label("p"), func.count(func.distinct(SiteVisit.visitor)),
+                               func.sum(SiteVisit.views))
+                        .where(SiteVisit.day >= d_from, SiteVisit.day <= d_to)
+                        .group_by(vperiod).order_by(vperiod)).all()
+    out["site"] = {"visitors": int(vis[0]), "views": int(vis[1]),
+                   "by_period": [{"period": r[0].date().isoformat(), "visitors": int(r[1]),
+                                  "views": int(r[2])} for r in vis_by]}
     if show_finance:
         exp_rows = db.execute(
             select(Expense.category, func.sum(Expense.amount_minor))

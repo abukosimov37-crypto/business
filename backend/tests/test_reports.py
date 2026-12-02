@@ -146,9 +146,21 @@ def test_site_visitors_counted_anonymously(client, setup):
     assert client.post("/api/public/visit", json={"visitor": "не-номер"},
                        headers=browser).status_code == 422
     r = client.get("/api/reports/summary", headers=setup["mgr"]).json()
-    assert r["site"] == {"visitors": 2, "views": 4}
-    # Вчера никто не заходил
-    yday = (datetime.now(TZ).date() - timedelta(days=1)).isoformat()
-    r = client.get(f"/api/reports/summary?date_from={yday}&date_to={yday}",
+    assert r["site"] == {"visitors": 2, "views": 4, "by_period": [
+        {"period": today(), "visitors": 2, "views": 4}]}
+    # По дням: вчера первый человек тоже заходил — за 2 дня он считается один раз
+    from app.db import SessionLocal
+    from app.models import SiteVisit
+
+    yday = datetime.now(TZ).date() - timedelta(days=1)
+    with SessionLocal() as db:
+        db.add(SiteVisit(day=yday, visitor=uuid.UUID(a), views=5))
+        db.commit()
+    r = client.get(f"/api/reports/summary?date_from={yday}&date_to={today()}",
                    headers=setup["mgr"]).json()
-    assert r["site"] == {"visitors": 0, "views": 0}
+    assert r["site"] == {"visitors": 2, "views": 9, "by_period": [
+        {"period": yday.isoformat(), "visitors": 1, "views": 5},
+        {"period": today(), "visitors": 2, "views": 4}]}
+    r = client.get(f"/api/reports/summary?date_from={yday}&date_to={today()}&group=month",
+                   headers=setup["mgr"]).json()
+    assert sum(p["visitors"] for p in r["site"]["by_period"]) >= 2

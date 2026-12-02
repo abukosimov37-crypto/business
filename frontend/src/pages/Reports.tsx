@@ -24,7 +24,7 @@ type Report = {
   by_method: Partial<Record<'cash' | 'card' | 'transfer', number>>
   credit_given_minor: number
   net_profit_minor?: number
-  site?: { visitors: number; views: number }
+  site?: { visitors: number; views: number; by_period: { period: string; visitors: number; views: number }[] }
 }
 type Range = 'today' | 'week' | 'month' | 'custom'
 
@@ -55,6 +55,16 @@ function fillDays(rep: Report) {
   return out
 }
 
+/** Посетители по периодам; пустые дни — нули, чтобы на графике был виден провал */
+function fillVisits(rep: Report) {
+  const rows = rep.site?.by_period ?? []
+  if (rep.group !== 'day') return rows
+  const by = new Map(rows.map((p) => [p.period, p]))
+  const out = []
+  for (let d = rep.date_from; d <= rep.date_to; d = addDays(d, 1)) out.push(by.get(d) ?? { period: d, visitors: 0, views: 0 })
+  return out
+}
+
 export default function Reports() {
   const { t, lang } = useI18n()
   const { can } = useAuth()
@@ -64,6 +74,7 @@ export default function Reports() {
   const [rep, setRep] = useState<Report | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [table, setTable] = useState(false)
+  const [visitTable, setVisitTable] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const { from, to } = rangeOf(range, custom)
   const long = (Date.parse(to) - Date.parse(from)) / 86400000 > 62
@@ -90,6 +101,21 @@ export default function Reports() {
           }))
         : [],
     // lang: подписи дат меняются вместе с языком
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rep, group, t, lang],
+  )
+
+  const visitBars = useMemo(
+    () =>
+      rep?.site
+        ? fillVisits(rep).map((p) => ({
+            key: p.period,
+            label: group === 'day' ? dNum.format(dayToDate(p.period)) : mNum.format(dayToDate(p.period)),
+            full: group === 'day' ? dShort.format(dayToDate(p.period)) : mShort.format(dayToDate(p.period)),
+            value: p.visitors,
+            detail: `${t('reports.visitorsN', { n: p.visitors })} · ${t('reports.viewsN', { n: p.views })}`,
+          }))
+        : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [rep, group, t, lang],
   )
@@ -212,6 +238,29 @@ export default function Reports() {
                   </table>
                 ) : (
                   <BarChart bars={bars} format={compactWith(t('reports.thousand'))} label={t('reports.revenueBy', { by: '' })} />
+                )}
+              </section>
+            )}
+
+            {range !== 'today' && rep.site && (
+              <section className="card chart-card">
+                <div className="chart-head">
+                  <h2 className="chart-title">{t('reports.visitorsBy', { by: group === 'day' ? t('reports.byDay') : t('reports.byMonth') })}</h2>
+                  <button type="button" className="btn btn-ghost" style={{ minHeight: 36 }} onClick={() => setVisitTable((x) => !x)} aria-pressed={visitTable}>
+                    {visitTable ? t('reports.chart') : t('reports.table')}
+                  </button>
+                </div>
+                {visitTable ? (
+                  <table className="data-table">
+                    <thead><tr><th>{t('reports.date')}</th><th>{t('reports.siteVisitors')}</th><th>{t('reports.views')}</th></tr></thead>
+                    <tbody>
+                      {fillVisits(rep).map((p, i) => (
+                        <tr key={p.period}><td>{visitBars[i]?.full}</td><td>{p.visitors}</td><td>{p.views}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <BarChart bars={visitBars} format={(v) => String(v)} label={t('reports.visitorsBy', { by: '' })} />
                 )}
               </section>
             )}
