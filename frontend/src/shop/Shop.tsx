@@ -11,6 +11,7 @@ import Home from './Home'
 import Catalog from './Catalog'
 import ProductPage from './ProductPage'
 import { Cart, Done } from './Cart'
+import { useVisitTracking } from './visit'
 
 // --------------------------------------------------------------- каркас витрины
 
@@ -152,6 +153,7 @@ function Index() {
 }
 
 export default function Shop() {
+  useVisitTracking()
   return (
     <Layout>
       <Routes>

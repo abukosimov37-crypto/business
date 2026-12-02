@@ -246,6 +246,8 @@ const tg: Record<MessageKey, string> = {
   'reports.avgCheck': 'Чеки миёна',
   'reports.expenses': 'Хароҷот',
   'reports.netProfit': 'Фоидаи соф',
+  'reports.siteVisitors': 'Меҳмонони сайт',
+  'reports.viewsN': '{n} тамошо',
   'reports.revenueBy': 'Даромад {by}',
   'reports.byDay': 'аз рӯи рӯзҳо',
   'reports.byMonth': 'аз рӯи моҳҳо',

@@ -244,6 +244,8 @@ const ru = {
   'reports.avgCheck': 'Средний чек',
   'reports.expenses': 'Расходы',
   'reports.netProfit': 'Чистая прибыль',
+  'reports.siteVisitors': 'Посетители сайта',
+  'reports.viewsN': '{n} просм.',
   'reports.revenueBy': 'Выручка {by}',
   'reports.byDay': 'по дням',
   'reports.byMonth': 'по месяцам',

@@ -128,3 +128,27 @@ def test_stock_export_and_permissions(client, setup):
     assert rows[1][5] == 7  # 10 − 3 продано (отменённая вернулась)
     # менеджеру выгрузка не положена (нет права export)
     assert client.get("/api/reports/export.xlsx", headers=setup["mgr"]).status_code == 403
+
+
+def test_site_visitors_counted_anonymously(client, setup):
+    import uuid
+
+    a, b = str(uuid.uuid4()), str(uuid.uuid4())
+    browser = {"user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Safari/604.1"}
+    for v in (a, a, a, b):  # первый человек открыл 3 страницы, второй — 1
+        assert client.post("/api/public/visit", json={"visitor": v},
+                           headers=browser).status_code == 204
+    # Роботы и превью ссылок не считаются
+    client.post("/api/public/visit", json={"visitor": str(uuid.uuid4())},
+                headers={"user-agent": "Googlebot/2.1"})
+    client.post("/api/public/visit", json={"visitor": str(uuid.uuid4())},
+                headers={"user-agent": "TelegramBot (like TwitterBot)"})
+    assert client.post("/api/public/visit", json={"visitor": "не-номер"},
+                       headers=browser).status_code == 422
+    r = client.get("/api/reports/summary", headers=setup["mgr"]).json()
+    assert r["site"] == {"visitors": 2, "views": 4}
+    # Вчера никто не заходил
+    yday = (datetime.now(TZ).date() - timedelta(days=1)).isoformat()
+    r = client.get(f"/api/reports/summary?date_from={yday}&date_to={yday}",
+                   headers=setup["mgr"]).json()
+    assert r["site"] == {"visitors": 0, "views": 0}

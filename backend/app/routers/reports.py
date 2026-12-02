@@ -118,6 +118,13 @@ def build_report(db: DB, user: User, d_from: date, d_to: date, group: Group) -> 
         select(func.coalesce(func.sum(Debt.amount_minor), 0))
         .where(Debt.created_at >= start, Debt.created_at < end,
                Debt.status != DebtStatus.cancelled)) or 0)
+    # Посетители сайта: сколько разных людей (браузеров) заходило за период
+    from app.models import SiteVisit
+
+    vis = db.execute(select(func.count(func.distinct(SiteVisit.visitor)),
+                            func.coalesce(func.sum(SiteVisit.views), 0))
+                     .where(SiteVisit.day >= d_from, SiteVisit.day <= d_to)).one()
+    out["site"] = {"visitors": int(vis[0]), "views": int(vis[1])}
     if show_finance:
         exp_rows = db.execute(
             select(Expense.category, func.sum(Expense.amount_minor))

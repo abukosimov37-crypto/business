@@ -13,6 +13,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import exists, func, or_, select, true
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import selectinload
 
 from app.audit import audit, client_ip
@@ -26,12 +27,13 @@ from app.models import (
     Sale,
     SaleChannel,
     SaleItem,
+    SiteVisit,
     User,
     Variant,
 )
 from app.permissions import P
 from app.routers.notifications import notify
-from app.routers.sales import SaleIn, cancel_sale, create_sale
+from app.routers.sales import TZ, SaleIn, cancel_sale, create_sale
 
 router = APIRouter(prefix="/api", tags=["shop"])
 
@@ -233,6 +235,32 @@ def public_product_one(product_id: int, db: DB) -> dict:
     out["colors"] = ([{"id": x.id, "color": x.color, "thumb": public_product(x)["thumb"]}
                       for x in siblings] if len(siblings) > 1 else [])
     return out
+
+
+# ------------------------------------------------------------------ посетители
+
+# Роботы поисковиков и превью ссылок (мессенджеры) — не люди, не считаем
+BOT_UA = re.compile(r"bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit"
+                    r"|whatsapp|telegram|vkshare|python|curl|wget|httpx", re.I)
+MAX_VIEWS = 10_000  # на посетителя в день — защита от накрутки счётчика
+
+
+class VisitIn(BaseModel):
+    visitor: uuid.UUID
+
+
+@router.post("/public/visit", status_code=status.HTTP_204_NO_CONTENT)
+def site_visit(data: VisitIn, request: Request, db: DB) -> None:
+    """Отметка «человек открыл страницу сайта». Анонимно: только случайный номер
+    браузера и день; IP и имя не сохраняются."""
+    if BOT_UA.search(request.headers.get("user-agent", "")):
+        return
+    day = datetime.now(TZ).date()
+    stmt = insert(SiteVisit).values(day=day, visitor=data.visitor, views=1)
+    db.execute(stmt.on_conflict_do_update(
+        index_elements=[SiteVisit.day, SiteVisit.visitor],
+        set_={"views": func.least(SiteVisit.views + 1, MAX_VIEWS)}))
+    db.commit()
 
 
 # ------------------------------------------------------------------ заказ

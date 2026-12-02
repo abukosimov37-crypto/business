@@ -456,6 +456,17 @@ class PushSubscription(Timestamped, Base):
     last_ok_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class SiteVisit(Base):
+    """Посетитель сайта за день (время Душанбе). Анонимно: случайный номер браузера,
+    без IP и имени. Одна строка на посетителя в день, views — просмотры страниц."""
+
+    __tablename__ = "site_visits"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    visitor: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    views: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+
+
 class AppSecret(Base):
     """Служебные ключи приложения, создаются автоматически (например, ключ VAPID для push)."""
 
@@ -509,6 +520,7 @@ __all__ = [
     "SaleChannel",
     "SaleItem",
     "SaleStatus",
+    "SiteVisit",
     "StockMovement",
     "StockMovementKind",
     "User",

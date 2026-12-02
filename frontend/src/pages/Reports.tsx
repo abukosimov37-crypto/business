@@ -24,6 +24,7 @@ type Report = {
   by_method: Partial<Record<'cash' | 'card' | 'transfer', number>>
   credit_given_minor: number
   net_profit_minor?: number
+  site?: { visitors: number; views: number }
 }
 type Range = 'today' | 'week' | 'month' | 'custom'
 
@@ -183,6 +184,12 @@ export default function Reports() {
                     <b className="money" style={{ color: (rep.net_profit_minor ?? 0) < 0 ? 'var(--danger)' : undefined }}>{formatMoney(rep.net_profit_minor ?? 0)}</b>
                   </div>
                 </>
+              )}
+              {rep.site && (
+                <div className="kpi">
+                  <span>{t('reports.siteVisitors')}</span>
+                  <b>{rep.site.visitors} <small className="list-item-sub">· {t('reports.viewsN', { n: rep.site.views })}</small></b>
+                </div>
               )}
             </div>
 
