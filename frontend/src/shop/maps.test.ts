@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mapLink, shortAddress } from './maps'
+import { addressFromGeocoder, mapLink, shortAddress } from './maps'
 
 describe('maps', () => {
   it('ссылка для курьера: долгота, затем широта', () => {
@@ -8,5 +8,10 @@ describe('maps', () => {
   it('убирает страну из адреса', () => {
     expect(shortAddress('Таджикистан, Душанбе, проспект Рудаки, 45')).toBe('Душанбе, проспект Рудаки, 45')
     expect(shortAddress('Душанбе, улица Айни, 1')).toBe('Душанбе, улица Айни, 1')
+  })
+  it('адрес из ответа HTTP Геокодера', () => {
+    const json = { response: { GeoObjectCollection: { featureMember: [{ GeoObject: { metaDataProperty: { GeocoderMetaData: { text: 'Таджикистан, Душанбе, проспект Рудаки, 42' } } } }] } } }
+    expect(addressFromGeocoder(json)).toBe('Душанбе, проспект Рудаки, 42')
+    expect(addressFromGeocoder({})).toBe('')
   })
 })

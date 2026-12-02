@@ -3,6 +3,8 @@
 // Ключ всё равно виден в коде страницы — его защищает ограничение
 // «HTTP Referer: nyxostore.com» в кабинете Яндекса. Пустой ключ — кнопки карты нет.
 export const YANDEX_MAPS_KEY = '5816c435-0a8d-4d7c-8b00-7d1a04caf9c0'
+// Отдельный ключ «HTTP Геокодер» — адрес по точке (ключ JavaScript API этого не умеет)
+export const YANDEX_GEOCODER_KEY = 'bb91e814-ace5-435a-98a9-43b114e1a280'
 
 export type Point = { lat: number; lng: number }
 
@@ -52,8 +54,27 @@ export function loadYmaps(): Promise<YMaps> {
   return loading
 }
 
+type GeocoderJson = { response?: { GeoObjectCollection?: { featureMember?: {
+  GeoObject?: { metaDataProperty?: { GeocoderMetaData?: { text?: string } } } }[] } } }
+
+/** Адрес из ответа HTTP Геокодера (первый найденный дом). */
+export function addressFromGeocoder(json: GeocoderJson): string {
+  const text = json.response?.GeoObjectCollection?.featureMember?.[0]?.GeoObject
+    ?.metaDataProperty?.GeocoderMetaData?.text
+  return text ? shortAddress(text) : ''
+}
+
 /** Адрес точки по координатам (обратный геокодер Яндекса). */
 export async function addressAt(ymaps: YMaps, p: Point): Promise<string> {
+  if (YANDEX_GEOCODER_KEY) {
+    const u = `https://geocode-maps.yandex.ru/1.x/?apikey=${encodeURIComponent(YANDEX_GEOCODER_KEY)}` +
+      `&geocode=${p.lng},${p.lat}&format=json&results=1&lang=ru_RU`
+    const r = await fetch(u)
+    if (r.ok) {
+      const a = addressFromGeocoder(await r.json())
+      if (a) return a
+    }
+  }
   const res = await ymaps.geocode([p.lat, p.lng], { results: 1 })
   const line = res.geoObjects.get(0)?.getAddressLine()
   return line ? shortAddress(line) : ''
