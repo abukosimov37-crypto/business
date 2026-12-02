@@ -8,6 +8,8 @@ import { Alert, TextField, useErrorText } from '../components/ui'
 import { formatMoney } from '../lib/money'
 import { useTitle } from './api'
 import { cart, useCart } from './cart'
+import { MapPicker } from './MapPicker'
+import type { Point } from './maps'
 
 export function Cart() {
   const { t } = useI18n()
@@ -20,6 +22,8 @@ export function Cart() {
   const [comment, setComment] = useState('')
   const [hp, setHp] = useState('')
   const [consent, setConsent] = useState(false)
+  const [point, setPoint] = useState<Point | null>(null)
+  const [aptHint, setAptHint] = useState(false)
   const [token] = useState(newClientUuid)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -39,7 +43,7 @@ export function Cart() {
       const res = await fetch('/api/public/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ client_token: token, name, phone, address, comment, website: hp, consent, items: items.map((i) => ({ variant_id: i.variant_id, quantity: i.qty })) }),
+        body: JSON.stringify({ client_token: token, name, phone, address, comment, website: hp, consent, lat: point?.lat ?? null, lng: point?.lng ?? null, items: items.map((i) => ({ variant_id: i.variant_id, quantity: i.qty })) }),
       })
       const body = await res.json().catch(() => null)
       if (!res.ok) throw new ApiError(res.status, body?.detail?.code ?? (res.status === 422 ? 'validation' : 'unknown'), body?.detail ?? {})
@@ -107,7 +111,12 @@ export function Cart() {
           <h2 className="sf-h3">{t('shop.checkout')}</h2>
           <TextField label={t('shop.yourName')} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required minLength={2} />
           <TextField label={t('shop.phone')} value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel" placeholder="+992 __ ___ __ __" required />
-          <TextField label={t('shop.address')} value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" required minLength={5} />
+          <TextField label={t('shop.address')} value={address} onChange={(e) => { setAddress(e.target.value); setAptHint(false) }} autoComplete="street-address" required minLength={5}
+            hint={aptHint ? t('shop.mapAptHint') : undefined} />
+          <MapPicker value={point} onPick={(p, a) => {
+            setPoint(p)
+            if (p && a) { setAddress(a); setAptHint(true) }
+          }} />
           <TextField label={t('shop.comment')} value={comment} onChange={(e) => setComment(e.target.value)} />
           <label className="hp" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} /></label>
           <label className="sf-consent">

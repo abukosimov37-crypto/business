@@ -44,7 +44,7 @@ ORDERS_PER_IP_PER_HOUR = 30
 ORDERS_PER_PHONE_PER_HOUR = 5
 # Политика конфиденциальности: редакция, на которую покупатель дал согласие.
 # Меняется вместе с текстом политики на сайте (frontend/src/shop/Privacy.tsx)
-PRIVACY_VERSION = "2026-12-02"
+PRIVACY_VERSION = "2026-12-03"
 # IP-адрес нужен только против спама (лимит заказов за час) — дольше не храним
 IP_KEEP_DAYS = 30
 
@@ -297,6 +297,9 @@ class OrderIn(BaseModel):
     items: list[OrderItemIn] = Field(min_length=1, max_length=20)
     website: str = ""  # ловушка для ботов: людям поле не видно
     consent: bool = False  # галочка «согласен на обработку персональных данных»
+    # Точка на карте (необязательно); примерно в пределах Таджикистана
+    lat: float | None = Field(default=None, ge=36, le=41.5)
+    lng: float | None = Field(default=None, ge=67, le=75.5)
 
     @field_validator("name", "address", "comment")
     @classmethod
@@ -374,7 +377,9 @@ def place_order(data: OrderIn, request: Request, db: DB) -> dict:
     order = Order(customer_id=customer.id, customer_name=data.name, phone=phone,
                   address=data.address, comment=data.comment, status=OrderStatus.new,
                   sale_id=sale.id, client_token=data.client_token, ip=ip,
-                  consent_at=now, consent_version=PRIVACY_VERSION)
+                  consent_at=now, consent_version=PRIVACY_VERSION,
+                  lat=data.lat if data.lng is not None else None,
+                  lng=data.lng if data.lat is not None else None)
     db.add(order)
     db.flush()
     audit(db, user_id=None, action="order_create", entity="order", entity_id=order.id,
@@ -405,6 +410,7 @@ NEXT = {
 def order_out(o: Order, user: User) -> dict:
     d = _order_public(o)
     d.update({"phone": o.phone, "address": o.address, "comment": o.comment,
+              "lat": o.lat, "lng": o.lng,
               "sale_id": o.sale_id, "updated_at": o.updated_at.isoformat(),
               "next": sorted(s.value for s in NEXT[o.status])})
     if o.sale:

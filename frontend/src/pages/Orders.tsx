@@ -7,6 +7,7 @@ import { Alert, Button, EmptyState, Sheet, TextField, useErrorText } from '../co
 import { Chips, ProductImage } from '../components/product'
 import { formatMoney } from '../lib/money'
 import { fmtDateTime } from '../lib/time'
+import { mapLink } from '../shop/maps'
 
 type Status = 'new' | 'assembled' | 'delivered' | 'paid' | 'cancelled'
 type Order = {
@@ -16,6 +17,8 @@ type Order = {
   phone: string
   address: string
   comment: string
+  lat: number | null
+  lng: number | null
   created_at: string
   total_minor: number
   next: Status[]
@@ -94,6 +97,11 @@ export default function Orders() {
                 <b>{o.name}</b>
                 <a href={`tel:${o.phone}`} className="order-line"><Icon name="phone" size={16} />{o.phone}</a>
                 <span className="order-line"><Icon name="pin" size={16} />{o.address}</span>
+                {o.lat != null && o.lng != null && (
+                  <a href={mapLink({ lat: o.lat, lng: o.lng })} target="_blank" rel="noopener noreferrer" className="order-line">
+                    <Icon name="pin" size={16} />{t('orders.onMap')}
+                  </a>
+                )}
                 {o.comment && <span className="list-item-sub">«{o.comment}»</span>}
               </div>
               <ul className="list">

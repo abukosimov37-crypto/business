@@ -1575,3 +1575,73 @@ a.order-line {
 .sf-legal p {
   line-height: 1.6;
 }
+
+/* Карта в корзине: точка доставки */
+.sf-map-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  margin-top: -6px;
+  font-size: 15px;
+}
+.sf-map-row .sf-link {
+  padding: 4px 0;
+}
+.sf-map-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.sf-map-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.sf-map {
+  display: grid;
+  gap: 8px;
+}
+.sf-map-box {
+  position: relative;
+  height: 300px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.sf-map-canvas {
+  position: absolute;
+  inset: 0;
+}
+.sf-map-pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -100%);
+  color: var(--sf-hot);
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .35));
+}
+.sf-map-msg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  text-align: center;
+  margin: 0;
+}
+.sf-map-hint {
+  margin: 0;
+  min-height: 1.4em;
+}
+.sf-map-tools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sf-map-tools .sf-btn-dark {
+  margin-left: auto;
+}
