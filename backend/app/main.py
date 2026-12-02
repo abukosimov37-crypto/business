@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
+from app.backup_status import backup_status
 from app.config import get_settings
 from app.db import engine
 from app.routers import (
@@ -57,4 +58,8 @@ app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
 def health() -> dict:
     with engine.connect() as conn:
         conn.execute(text("SELECT 1"))
-    return {"status": "ok", "version": settings.version}
+    out: dict = {"status": "ok", "version": settings.version}
+    backup = backup_status(settings.backup_dir)
+    if backup is not None:
+        out["backup"] = backup
+    return out

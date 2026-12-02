@@ -28,8 +28,10 @@ services:
       SHOP_ENVIRONMENT: prod
       SHOP_MEDIA_DIR: /app/media
       SHOP_VERSION: ${APP_VERSION:-unknown}
+      SHOP_BACKUP_DIR: /backups
     volumes:
       - media:/app/media
+      - backups:/backups:ro
 
   web:
     build:

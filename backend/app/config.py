@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,https://localhost:5173"
 
     media_dir: str = "media"
+    # Том с ночными бэкапами (только чтение) — статус виден в /api/health
+    backup_dir: str = ""
     environment: str = "dev"  # dev | prod
 
     @property

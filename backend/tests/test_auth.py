@@ -151,3 +151,19 @@ def test_login_with_cyrillic_lookalikes(client, db, users):
     assert login(client, "\u043c\u0435\u0445\u04301").status_code == 200
     # «SЕLLЕR» с заглавными кириллическими Е
     assert login(client, "S\u0415LL\u0415R").status_code == 200
+
+
+def test_health_shows_backup_status(client, tmp_path, monkeypatch):
+    from app.config import get_settings
+
+    (tmp_path / "db_2026-12-01_0330.dump").write_bytes(b"x")
+    (tmp_path / "db_2026-12-02_0330.dump").write_bytes(b"x")
+    (tmp_path / "STATUS.txt").write_text("2026-12-02_0330 ok gdrive:secret-folder\n")
+    monkeypatch.setattr(get_settings(), "backup_dir", str(tmp_path))
+    data = client.get("/api/health").json()
+    assert data["backup"] == {
+        "dumps": 2,
+        "latest": "2026-12-02_0330",
+        "cloud": {"at": "2026-12-02_0330", "state": "ok"},
+    }
+    assert "secret-folder" not in str(data)
