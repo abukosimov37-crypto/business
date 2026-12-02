@@ -463,10 +463,13 @@
 .sf-hc-price {
   color: var(--text-2);
 }
+/* Запас под обводку выбранного кружка (outline 2px + offset 2px):
+   слайд обрезает всё за своими краями (overflow: hidden) */
 .sf-hc-colors {
   display: flex;
   gap: 10px;
-  margin-top: 6px;
+  margin-top: 2px;
+  padding: 4px 4px 6px;
 }
 .sf-hc-colors .color-dot {
   width: 30px;
