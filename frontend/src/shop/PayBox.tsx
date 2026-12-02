@@ -3,7 +3,7 @@ import { useI18n } from '../i18n'
 import { Icon } from '../components/Icon'
 import { Alert } from '../components/ui'
 import { formatMoney } from '../lib/money'
-import { ALIF_PAY_LINK, ALIF_PAY_NAME, ALIF_PAY_NUMBER, copyText, saveLastOrder, type LastOrder } from './pay'
+import { ALIF_PAY_LINK, ALIF_PAY_NAME, ALIF_PAY_NUMBER, alifAppUrl, alifNumberDigits, copyText, saveLastOrder, type LastOrder } from './pay'
 
 /** Оплата заказа переводом в Alif Mobi: сумма, номер, «Скопировать», «Я оплатил». */
 export function PayBox({ order }: { order: LastOrder }) {
@@ -15,10 +15,17 @@ export function PayBox({ order }: { order: LastOrder }) {
   const amount = String(Math.round(order.total_minor / 100))
 
   async function copy(what: 'num' | 'sum') {
-    if (await copyText(what === 'num' ? ALIF_PAY_NUMBER.replace(/\D/g, '').replace(/^992(?=\d{9}$)/, '') : amount)) {
+    if (await copyText(what === 'num' ? alifNumberDigits() : amount)) {
       setCopied(what)
       setTimeout(() => setCopied(null), 2000)
     }
+  }
+
+  // Одно нажатие: номер в буфер обмена и сразу в приложение Alif
+  async function openAlif() {
+    await copyText(alifNumberDigits())
+    setCopied('num')
+    window.location.href = alifAppUrl()
   }
 
   async function paid() {
@@ -60,15 +67,19 @@ export function PayBox({ order }: { order: LastOrder }) {
           {copied === 'sum' ? t('shop.copied') : t('shop.copy')}
         </button>
       </div>
-      {ALIF_PAY_LINK && (
+      {ALIF_PAY_LINK ? (
         <a href={ALIF_PAY_LINK} target="_blank" rel="noopener noreferrer" className="sf-btn sf-btn-dark sf-btn-block">
           {t('shop.payOpenAlif')}
         </a>
+      ) : ALIF_PAY_NUMBER && (
+        <button type="button" className="sf-btn sf-btn-dark sf-btn-block" onClick={openAlif}>
+          {t('shop.payCopyOpen')}
+        </button>
       )}
       {ALIF_PAY_NUMBER && <div className="sf-paybox-row">
         <span className="sf-muted">{t('shop.payTo')}</span>
         <b className="sf-paybox-big">{ALIF_PAY_NUMBER}</b>
-        <button type="button" className="sf-btn sf-btn-dark sf-btn-sm" onClick={() => copy('num')}>
+        <button type="button" className="sf-btn sf-btn-light sf-btn-sm" onClick={() => copy('num')}>
           {copied === 'num' ? t('shop.copied') : t('shop.copy')}
         </button>
       </div>}

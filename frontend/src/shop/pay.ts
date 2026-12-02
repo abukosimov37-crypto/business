@@ -48,3 +48,25 @@ export async function copyText(text: string): Promise<boolean> {
     return ok
   }
 }
+
+// Приложение Alif: id в App Store и пакет в Google Play
+const ALIF_IOS = 'https://apps.apple.com/app/id1331374853'
+const ALIF_ANDROID = 'https://play.google.com/store/apps/details?id=tj.alif.mobi'
+
+/**
+ * Ссылка, которая открывает Alif на телефоне. Официальной ссылки «перевод на номер»
+ * у Алифа нет, поэтому открываем само приложение: на Android — напрямую
+ * (если не установлено — Google Play), на iPhone — через App Store («Открыть»).
+ */
+export function alifAppUrl(ua = navigator.userAgent): string {
+  if (/android/i.test(ua)) {
+    return `intent://#Intent;package=tj.alif.mobi;S.browser_fallback_url=${encodeURIComponent(ALIF_ANDROID)};end`
+  }
+  if (/iphone|ipad|ipod|macintosh/i.test(ua)) return ALIF_IOS
+  return ALIF_ANDROID
+}
+
+/** Номер для вставки в Alif: 9 цифр без +992. */
+export function alifNumberDigits(n = ALIF_PAY_NUMBER): string {
+  return n.replace(/\D/g, '').replace(/^992(?=\d{9}$)/, '')
+}
