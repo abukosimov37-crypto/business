@@ -223,3 +223,29 @@ def test_order_map_point(client, mgr, cat):
     items = {o["id"]: o for o in client.get("/api/orders", headers=mgr).json()["items"]}
     assert (items[half]["lat"], items[half]["lng"]) == (None, None)
     assert (items[full]["lat"], items[full]["lng"]) == (38.5598, 68.787)
+
+
+def test_alif_payment_claim(client, mgr, cat):
+    tok = str(uuid.uuid4())
+    r = order(client, [{"variant_id": cat["v"]["41"]}], client_token=tok, pay_method="alif")
+    assert r.status_code == 201 and r.json()["pay_method"] == "alif"
+    oid = r.json()["id"]
+    assert r.json()["pay_claimed_at"] is None
+    # Чужой секрет формы — заказа как будто нет
+    assert client.post(f"/api/public/orders/{oid}/paid",
+                       json={"client_token": str(uuid.uuid4())}).status_code == 404
+    r = client.post(f"/api/public/orders/{oid}/paid", json={"client_token": tok})
+    assert r.status_code == 200 and r.json()["pay_claimed_at"]
+    first = r.json()["pay_claimed_at"]
+    # Повторное нажатие ничего не меняет
+    assert client.post(f"/api/public/orders/{oid}/paid",
+                       json={"client_token": tok}).json()["pay_claimed_at"] == first
+    o = next(o for o in client.get("/api/orders", headers=mgr).json()["items"] if o["id"] == oid)
+    assert o["pay_method"] == "alif" and o["pay_claimed_at"] == first
+    n = client.get("/api/notifications", headers=mgr).json()
+    items = n["items"] if isinstance(n, dict) else n
+    assert any(x["kind"] == "order_paid_claim" for x in items)
+    # По умолчанию — оплата при получении; неизвестный способ отклоняется
+    cod = order(client, [{"variant_id": cat["v"]["41"]}], phone="90 111 22 33")
+    assert cod.json()["pay_method"] == "cod"
+    assert order(client, [{"variant_id": cat["v"]["41"]}], pay_method="bitcoin").status_code == 422

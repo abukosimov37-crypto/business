@@ -341,6 +341,10 @@ class Order(Timestamped, Base):
     # Точка доставки, которую покупатель отметил на карте (необязательно)
     lat: Mapped[float | None] = mapped_column(Float)
     lng: Mapped[float | None] = mapped_column(Float)
+    # Как покупатель хочет платить: cod — при получении, alif — переводом в Alif Mobi сразу
+    pay_method: Mapped[str] = mapped_column(String(8), default="cod", server_default="cod")
+    # Покупатель нажал «Я оплатил» (перевод ещё проверяет менеджер)
+    pay_claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     status_changed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

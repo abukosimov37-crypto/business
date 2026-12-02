@@ -300,6 +300,7 @@ class OrderIn(BaseModel):
     # Точка на карте (необязательно); примерно в пределах Таджикистана
     lat: float | None = Field(default=None, ge=36, le=41.5)
     lng: float | None = Field(default=None, ge=67, le=75.5)
+    pay_method: Literal["cod", "alif"] = "cod"
 
     @field_validator("name", "address", "comment")
     @classmethod
@@ -316,7 +317,9 @@ def _order_public(o: Order) -> dict:
             items.append({"name": it.variant.product.name, "size": it.variant.size,
                           "quantity": it.quantity, "price_minor": it.price_minor})
     return {"id": o.id, "status": o.status.value, "name": o.customer_name,
-            "items": items, "total_minor": total, "created_at": o.created_at.isoformat()}
+            "items": items, "total_minor": total, "created_at": o.created_at.isoformat(),
+            "pay_method": o.pay_method,
+            "pay_claimed_at": o.pay_claimed_at.isoformat() if o.pay_claimed_at else None}
 
 
 def _load_order(db: DB, oid: int) -> Order:
@@ -379,7 +382,8 @@ def place_order(data: OrderIn, request: Request, db: DB) -> dict:
                   sale_id=sale.id, client_token=data.client_token, ip=ip,
                   consent_at=now, consent_version=PRIVACY_VERSION,
                   lat=data.lat if data.lng is not None else None,
-                  lng=data.lng if data.lat is not None else None)
+                  lng=data.lng if data.lat is not None else None,
+                  pay_method=data.pay_method)
     db.add(order)
     db.flush()
     audit(db, user_id=None, action="order_create", entity="order", entity_id=order.id,
@@ -391,6 +395,30 @@ def place_order(data: OrderIn, request: Request, db: DB) -> dict:
            {"order_id": order.id})
     db.commit()
     return _order_public(_load_order(db, order.id))
+
+
+class PaidIn(BaseModel):
+    client_token: uuid.UUID
+
+
+@router.post("/public/orders/{order_id}/paid")
+def claim_paid(order_id: int, data: PaidIn, request: Request, db: DB) -> dict:
+    """Покупатель сообщает: «перевёл в Alif Mobi». Доступ — по секрету формы заказа."""
+    from app.routers.notifications import managers
+
+    o = db.scalar(select(Order).where(Order.id == order_id,
+                                      Order.client_token == data.client_token).with_for_update())
+    if o is None:
+        raise HTTPException(404, detail={"code": "not_found"})
+    if o.pay_claimed_at is None and o.status != OrderStatus.cancelled:
+        o.pay_claimed_at = datetime.now(UTC)
+        audit(db, user_id=None, action="order_pay_claim", entity="order", entity_id=o.id,
+              new={"pay_method": o.pay_method}, request=request)
+        notify(db, managers(db), "order_paid_claim", f"Заказ №{o.id}: покупатель оплатил",
+               f"{o.customer_name} сообщает о переводе в Alif Mobi — проверьте поступление",
+               {"order_id": o.id})
+        db.commit()
+    return _order_public(_load_order(db, o.id))
 
 
 # ------------------------------------------------------------------ обработка

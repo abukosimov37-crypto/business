@@ -1645,3 +1645,94 @@ a.order-line {
 .sf-map-tools .sf-btn-dark {
   margin-left: auto;
 }
+
+/* Оплата: выбор способа в корзине и экран «Оплатите через Алиф» */
+.sf-pay-choice {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.sf-pay-choice legend {
+  margin-bottom: 8px;
+}
+.sf-pay-choice label {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.sf-pay-choice label:has(input:checked) {
+  border-color: var(--text);
+}
+.sf-pay-choice input {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  accent-color: var(--text);
+  flex: none;
+}
+.sf-pay-choice span {
+  display: grid;
+  gap: 2px;
+}
+.sf-paybox {
+  width: 100%;
+  max-width: 440px;
+  display: grid;
+  gap: 12px;
+  text-align: left;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  margin: 8px 0;
+}
+.sf-paybox h2 {
+  margin: 0;
+}
+.sf-paybox-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 12px;
+}
+.sf-paybox-row .sf-muted {
+  grid-column: 1 / -1;
+  font-size: 14px;
+}
+.sf-paybox-big {
+  font-size: 22px;
+  letter-spacing: .5px;
+  overflow-wrap: anywhere;
+}
+.sf-paybox-steps {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+  color: var(--text-2);
+}
+.sf-paybox-done {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--success);
+  background: var(--success-soft);
+  border-color: transparent;
+}
+.order-pay {
+  justify-self: start;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.order-pay-claimed {
+  background: var(--success-soft);
+  color: var(--success);
+}

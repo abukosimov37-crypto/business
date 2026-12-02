@@ -9,6 +9,8 @@ import { formatMoney } from '../lib/money'
 import { useTitle } from './api'
 import { cart, useCart } from './cart'
 import { MapPicker } from './MapPicker'
+import { ALIF_PAY_ON, loadLastOrder, saveLastOrder, type PayMethod } from './pay'
+import { PayBox } from './PayBox'
 import type { Point } from './maps'
 
 export function Cart() {
@@ -24,6 +26,7 @@ export function Cart() {
   const [consent, setConsent] = useState(false)
   const [point, setPoint] = useState<Point | null>(null)
   const [aptHint, setAptHint] = useState(false)
+  const [pay, setPay] = useState<PayMethod>('cod')
   const [token] = useState(newClientUuid)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -43,11 +46,12 @@ export function Cart() {
       const res = await fetch('/api/public/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ client_token: token, name, phone, address, comment, website: hp, consent, lat: point?.lat ?? null, lng: point?.lng ?? null, items: items.map((i) => ({ variant_id: i.variant_id, quantity: i.qty })) }),
+        body: JSON.stringify({ client_token: token, name, phone, address, comment, website: hp, consent, lat: point?.lat ?? null, lng: point?.lng ?? null, pay_method: pay, items: items.map((i) => ({ variant_id: i.variant_id, quantity: i.qty })) }),
       })
       const body = await res.json().catch(() => null)
       if (!res.ok) throw new ApiError(res.status, body?.detail?.code ?? (res.status === 422 ? 'validation' : 'unknown'), body?.detail ?? {})
       cart.clear()
+      saveLastOrder({ id: body.id, token, total_minor: body.total_minor, pay_method: body.pay_method, pay_claimed_at: body.pay_claimed_at })
       navigate(`/shop/order/${body.id}`, { replace: true, state: body })
     } catch (err) {
       if (err instanceof ApiError && err.code === 'insufficient_stock') setError(t('shop.outNow', { size: String(err.data.size ?? '') }))
@@ -119,6 +123,17 @@ export function Cart() {
           }} />
           <TextField label={t('shop.comment')} value={comment} onChange={(e) => setComment(e.target.value)} />
           <label className="hp" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} /></label>
+          {ALIF_PAY_ON ? (
+            <fieldset className="sf-pay-choice">
+              <legend className="sf-h3">{t('shop.payHow')}</legend>
+              <label><input type="radio" name="pay" checked={pay === 'cod'} onChange={() => setPay('cod')} />
+                <span><b>{t('shop.payCod')}</b><small className="sf-muted">{t('shop.payNote')}</small></span></label>
+              <label><input type="radio" name="pay" checked={pay === 'alif'} onChange={() => setPay('alif')} />
+                <span><b>{t('shop.payAlif')}</b><small className="sf-muted">{t('shop.payAlifNote')}</small></span></label>
+            </fieldset>
+          ) : (
+            <p className="sf-muted sf-small">{t('shop.payNote')}</p>
+          )}
           <label className="sf-consent">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
             <span>
@@ -126,7 +141,6 @@ export function Cart() {
               <Link to="/shop/privacy" target="_blank" rel="noopener">{t('shop.privacyLink')}</Link>{t('shop.consentEnd')}
             </span>
           </label>
-          <p className="sf-muted sf-small">{t('shop.payNote')}</p>
           {error && <Alert>{error}</Alert>}
           <button type="submit" className="sf-btn sf-btn-dark sf-btn-block" disabled={!ready || busy} aria-busy={busy}>
             {busy ? t('common.loading') : `${t('shop.placeOrder')} · ${formatMoney(total)}`}
@@ -141,11 +155,13 @@ export function Done() {
   const { id } = useParams()
   const { t } = useI18n()
   useTitle(`${t('shop.thanks')} — NYXO`)
+  const last = loadLastOrder(Number(id))
   return (
     <div className="sf-wrap sf-empty">
       <span className="sold-check" aria-hidden="true"><svg viewBox="0 0 52 52" width="80" height="80"><circle cx="26" cy="26" r="24" /><path d="M15 27l7 7 15-15" /></svg></span>
       <h1 className="sf-h1">{t('shop.thanks')}</h1>
       <p className="sf-lead">{t('shop.orderNo', { id: id ?? '' })}</p>
+      {last?.pay_method === 'alif' && ALIF_PAY_ON && <PayBox order={last} />}
       <p className="sf-muted" style={{ maxWidth: 440 }}>{t('shop.weCall')}</p>
       <Link to="/shop" className="sf-btn sf-btn-dark">{t('shop.continue')}</Link>
     </div>

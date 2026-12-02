@@ -32,6 +32,7 @@ export default function Notifications() {
   const title = (n: N) => {
     if (n.kind === 'offline_sale_rejected') return t('notif.k.offline_sale_rejected')
     if (n.kind === 'order_new') return t('notif.k.order_new', { id: String(n.data?.order_id ?? '') })
+    if (n.kind === 'order_paid_claim') return t('notif.k.order_paid_claim', { id: String(n.data?.order_id ?? '') })
     return n.title
   }
 

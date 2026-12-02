@@ -19,6 +19,8 @@ type Order = {
   comment: string
   lat: number | null
   lng: number | null
+  pay_method: 'cod' | 'alif'
+  pay_claimed_at: string | null
   created_at: string
   total_minor: number
   next: Status[]
@@ -103,6 +105,11 @@ export default function Orders() {
                   </a>
                 )}
                 {o.comment && <span className="list-item-sub">«{o.comment}»</span>}
+                {o.pay_method === 'alif' && (
+                  <span className={`order-pay${o.pay_claimed_at ? ' order-pay-claimed' : ''}`}>
+                    {o.pay_claimed_at && o.status !== 'paid' ? t('orders.payClaimed') : t('orders.payAlif')}
+                  </span>
+                )}
               </div>
               <ul className="list">
                 {o.items.map((i) => (
