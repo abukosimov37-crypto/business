@@ -11,6 +11,7 @@ import Home from './Home'
 import Catalog from './Catalog'
 import ProductPage from './ProductPage'
 import { Cart, Done } from './Cart'
+import Privacy from './Privacy'
 import { useVisitTracking } from './visit'
 
 // --------------------------------------------------------------- каркас витрины
@@ -120,6 +121,7 @@ function Footer() {
           <h2>{t('shop.buyers')}</h2>
           <p>{t('shop.infoDelivery')}</p>
           <p>{t('shop.payNote')}</p>
+          <Link to="/shop/privacy">{t('shop.privacy')}</Link>
         </div>
         <div>
           <h2>{t('shop.language')}</h2>
@@ -162,6 +164,7 @@ export default function Shop() {
         <Route path="p/:id" element={<ProductPage />} />
         <Route path="cart" element={<Cart />} />
         <Route path="order/:id" element={<Done />} />
+        <Route path="privacy" element={<Privacy />} />
         <Route path="*" element={<Home />} />
       </Routes>
     </Layout>

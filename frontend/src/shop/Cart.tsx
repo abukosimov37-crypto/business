@@ -19,6 +19,7 @@ export function Cart() {
   const [address, setAddress] = useState('')
   const [comment, setComment] = useState('')
   const [hp, setHp] = useState('')
+  const [consent, setConsent] = useState(false)
   const [token] = useState(newClientUuid)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -32,12 +33,13 @@ export function Cart() {
     e.preventDefault()
     setError(null)
     if (!phoneOk) return setError(t('shop.badPhone'))
+    if (!consent) return setError(t('error.consent_required'))
     setBusy(true)
     try {
       const res = await fetch('/api/public/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ client_token: token, name, phone, address, comment, website: hp, items: items.map((i) => ({ variant_id: i.variant_id, quantity: i.qty })) }),
+        body: JSON.stringify({ client_token: token, name, phone, address, comment, website: hp, consent, items: items.map((i) => ({ variant_id: i.variant_id, quantity: i.qty })) }),
       })
       const body = await res.json().catch(() => null)
       if (!res.ok) throw new ApiError(res.status, body?.detail?.code ?? (res.status === 422 ? 'validation' : 'unknown'), body?.detail ?? {})
@@ -62,7 +64,7 @@ export function Cart() {
     )
   }
 
-  const ready = name.trim().length >= 2 && address.trim().length >= 5 && !!phone
+  const ready = name.trim().length >= 2 && address.trim().length >= 5 && !!phone && consent
 
   return (
     <div className="sf-wrap sf-checkout">
@@ -108,6 +110,13 @@ export function Cart() {
           <TextField label={t('shop.address')} value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" required minLength={5} />
           <TextField label={t('shop.comment')} value={comment} onChange={(e) => setComment(e.target.value)} />
           <label className="hp" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} /></label>
+          <label className="sf-consent">
+            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
+            <span>
+              {t('shop.consent')}{' '}
+              <Link to="/shop/privacy" target="_blank" rel="noopener">{t('shop.privacyLink')}</Link>{t('shop.consentEnd')}
+            </span>
+          </label>
           <p className="sf-muted sf-small">{t('shop.payNote')}</p>
           {error && <Alert>{error}</Alert>}
           <button type="submit" className="sf-btn sf-btn-dark sf-btn-block" disabled={!ready || busy} aria-busy={busy}>

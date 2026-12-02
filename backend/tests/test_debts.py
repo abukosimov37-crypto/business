@@ -116,7 +116,7 @@ def test_overdue_flag(client, db, mgr, vid):
 def test_order_paid_records_payment(client, db, users, mgr, vid):
     o = client.post("/api/public/orders", json={
         "client_token": str(uuid.uuid4()), "name": "Алишер", "phone": "93 123 45 67",
-        "address": "Душанбе, Рудаки 10", "items": [{"variant_id": vid}]}).json()
+        "address": "Душанбе, Рудаки 10", "items": [{"variant_id": vid}], "consent": True}).json()
     assert db.scalars(select(Payment)).all() == []  # при заказе денег ещё нет
     for st in ("assembled", "delivered"):
         client.post(f"/api/orders/{o['id']}/status", headers=mgr, json={"status": st})

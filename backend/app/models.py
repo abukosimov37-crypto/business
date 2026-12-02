@@ -333,6 +333,10 @@ class Order(Timestamped, Base):
     # Защита от двойной отправки формы и ограничение заказов с одного адреса
     client_token: Mapped[uuid.UUID | None] = mapped_column(Uuid, unique=True)
     ip: Mapped[str | None] = mapped_column(String(64), index=True)
+    # Согласие покупателя на обработку персональных данных (Закон РТ № 1537, ст. 8–11):
+    # когда дано и по какой редакции политики — доказательство для ст. 24–25
+    consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    consent_version: Mapped[str | None] = mapped_column(String(16))
     status_changed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

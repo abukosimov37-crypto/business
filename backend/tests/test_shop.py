@@ -30,7 +30,8 @@ def cat(client, mgr):
 
 def order(client, items, **kw):
     body = {"client_token": str(uuid.uuid4()), "name": "Алишер", "phone": "93 123 45 67",
-            "address": "Душанбе, ул. Рудаки 10, кв. 5", "items": items, **kw}
+            "address": "Душанбе, ул. Рудаки 10, кв. 5", "items": items, "consent": True,
+            **kw}
     return client.post("/api/public/orders", json=body)
 
 
@@ -179,3 +180,34 @@ def test_online_sales_in_reports(client, mgr, cat):
     assert r["by_channel"] == [{"channel": "online", "revenue_minor": 45000, "items": 1,
                                 "sales": 1, "profit_minor": 15000}]
     assert r["by_seller"][0]["name"] == "Сайт"
+
+
+def test_order_requires_consent_and_stores_it(client, db, cat):
+    from app.models import Order
+    from app.routers.shop import PRIVACY_VERSION
+
+    # Без галочки согласия заказ не принимается (Закон РТ № 1537, ст. 8–11)
+    r = order(client, [{"variant_id": cat["v"]["41"]}], consent=False)
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "consent_required"
+    assert stock(db, cat["v"]["41"]) == 10  # товар не зарезервирован
+    r = order(client, [{"variant_id": cat["v"]["41"]}])
+    assert r.status_code == 201
+    o = db.get(Order, r.json()["id"])
+    assert o.consent_at is not None and o.consent_version == PRIVACY_VERSION
+
+
+def test_old_order_ip_is_erased(client, db, cat):
+    from datetime import UTC, datetime, timedelta
+
+    from sqlalchemy import update
+
+    from app.models import Order
+
+    old = order(client, [{"variant_id": cat["v"]["41"]}]).json()["id"]
+    db.execute(update(Order).where(Order.id == old)
+               .values(created_at=datetime.now(UTC) - timedelta(days=31)))
+    db.commit()
+    new = order(client, [{"variant_id": cat["v"]["41"]}], phone="90 111 22 33").json()["id"]
+    db.expire_all()
+    assert db.get(Order, old).ip is None  # IP старше 30 дней стёрт
+    assert db.get(Order, new).ip is not None  # свежий нужен против спама

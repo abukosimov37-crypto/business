@@ -125,7 +125,8 @@ def test_new_order_pushes_to_managers_only(client, db, users, service):
         "name": "Кеды", "variants": [{"size": "42", "price_minor": 45000, "stock": 3}]}).json()
     r = client.post("/api/public/orders", json={
         "client_token": str(uuid.uuid4()), "name": "Алишер", "phone": "93 123 45 67",
-        "address": "Душанбе, Рудаки 10", "items": [{"variant_id": p["variants"][0]["id"]}]})
+        "address": "Душанбе, Рудаки 10", "items": [{"variant_id": p["variants"][0]["id"]}],
+        "consent": True})
     assert r.status_code == 201
     urls = [x["url"] for x in service.requests]
     assert urls == [mgr.endpoint]  # продавцу заказы не приходят

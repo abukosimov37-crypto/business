@@ -1539,3 +1539,39 @@ a.order-line {
   background: var(--danger-soft);
   color: var(--danger);
 }
+
+/* Согласие на обработку персональных данных в корзине */
+.sf-consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.sf-consent input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--text);
+}
+.sf-consent a {
+  text-decoration: underline;
+}
+
+/* Страница политики конфиденциальности */
+.sf-legal {
+  max-width: 760px;
+  padding-top: 32px;
+  padding-bottom: 72px;
+  display: grid;
+  gap: 14px;
+}
+.sf-legal section {
+  display: grid;
+  gap: 8px;
+}
+.sf-legal p {
+  line-height: 1.6;
+}

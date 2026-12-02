@@ -12,7 +12,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import exists, func, or_, select, true
+from sqlalchemy import exists, func, or_, select, true, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import selectinload
 
@@ -42,6 +42,11 @@ FEW = 3  # «осталось N», если пар не больше этого
 # абонентов), с одного телефона — мало
 ORDERS_PER_IP_PER_HOUR = 30
 ORDERS_PER_PHONE_PER_HOUR = 5
+# Политика конфиденциальности: редакция, на которую покупатель дал согласие.
+# Меняется вместе с текстом политики на сайте (frontend/src/shop/Privacy.tsx)
+PRIVACY_VERSION = "2026-12-02"
+# IP-адрес нужен только против спама (лимит заказов за час) — дольше не храним
+IP_KEEP_DAYS = 30
 
 
 # ------------------------------------------------------------------ каталог
@@ -291,6 +296,7 @@ class OrderIn(BaseModel):
     comment: str = Field(default="", max_length=500)
     items: list[OrderItemIn] = Field(min_length=1, max_length=20)
     website: str = ""  # ловушка для ботов: людям поле не видно
+    consent: bool = False  # галочка «согласен на обработку персональных данных»
 
     @field_validator("name", "address", "comment")
     @classmethod
@@ -329,11 +335,18 @@ def place_order(data: OrderIn, request: Request, db: DB) -> dict:
         return _order_public(_load_order(db, existing))
     if data.website:
         raise HTTPException(400, detail={"code": "rejected"})
+    if not data.consent:
+        raise HTTPException(422, detail={"code": "consent_required"})
     phone = normalize_phone(data.phone)
     if phone is None:
         raise HTTPException(422, detail={"code": "bad_phone"})
     ip = client_ip(request) or "unknown"
-    hour_ago = datetime.now(UTC) - timedelta(hours=1)
+    now = datetime.now(UTC)
+    hour_ago = now - timedelta(hours=1)
+    # Минимизация данных: IP старых заказов больше не нужен
+    db.execute(update(Order).where(Order.ip.is_not(None),
+                                   Order.created_at < now - timedelta(days=IP_KEEP_DAYS))
+               .values(ip=None))
     by_ip = db.scalar(select(func.count()).select_from(Order).where(
         Order.ip == ip, Order.created_at > hour_ago))
     by_phone = db.scalar(select(func.count()).select_from(Order).where(
@@ -360,7 +373,8 @@ def place_order(data: OrderIn, request: Request, db: DB) -> dict:
     db.flush()
     order = Order(customer_id=customer.id, customer_name=data.name, phone=phone,
                   address=data.address, comment=data.comment, status=OrderStatus.new,
-                  sale_id=sale.id, client_token=data.client_token, ip=ip)
+                  sale_id=sale.id, client_token=data.client_token, ip=ip,
+                  consent_at=now, consent_version=PRIVACY_VERSION)
     db.add(order)
     db.flush()
     audit(db, user_id=None, action="order_create", entity="order", entity_id=order.id,
