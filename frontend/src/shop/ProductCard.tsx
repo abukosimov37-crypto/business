@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useI18n } from '../i18n'
 import { Icon } from '../components/Icon'
 import { formatMoney } from '../lib/money'
+import { fullName } from '../lib/productName'
 import { isNew, type Card } from './api'
 
 export function ProductCard({ p, eager }: { p: Card; eager?: boolean }) {
@@ -23,7 +24,7 @@ export function ProductCard({ p, eager }: { p: Card; eager?: boolean }) {
       </div>
       <div className="sf-card-body">
         {isNew(p) && <span className="sf-new">{t('shop.newBadge')}</span>}
-        <span className="sf-card-name">{p.brand ? `${p.brand} ` : ''}{p.name}</span>
+        <span className="sf-card-name">{fullName(p)}</span>
         {sub && <span className="sf-card-sub">{sub}</span>}
         <span className="sf-card-sub">{t('shop.sizesN', { n: p.sizes.length })}</span>
         <span className="sf-card-price">

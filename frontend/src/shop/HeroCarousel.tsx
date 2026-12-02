@@ -4,6 +4,7 @@ import { useI18n } from '../i18n'
 import { Icon } from '../components/Icon'
 import { COLORS, isColor } from '../lib/colors'
 import { formatMoney } from '../lib/money'
+import { fullName, modelName } from '../lib/productName'
 import type { HeroSlide } from './api'
 
 // Баннер-карусель главной: одна модель — один слайд (свайп влево/вправо), её цвета — кружки.
@@ -72,7 +73,7 @@ export function HeroCarousel({ slides: fromServer }: { slides: HeroSlide[] | nul
           <button type="button" className="sf-round sf-only-desktop" onClick={() => go(index - 1)} aria-label={t('shop.prevSlide')}><Icon name="chevronLeft" size={20} /></button>
           <div className="sf-hc-dots">
             {slides.map((s, i) => (
-              <button key={i} type="button" className={i === index ? 'on' : ''} aria-label={`${s.brand} ${s.name}`}
+              <button key={i} type="button" className={i === index ? 'on' : ''} aria-label={fullName(s)}
                 aria-current={i === index} onClick={() => go(i)} />
             ))}
           </div>
@@ -107,11 +108,11 @@ function SlideView({ slide, n, active, color, onColor }: { slide: Slide; n: numb
   return (
     <div className="sf-hc-slide" aria-roledescription="slide" aria-label={t('shop.slideN', { n })} aria-hidden={!active || undefined}>
       <div ref={ref} className="sf-shoe" onPointerMove={tilt} onPointerLeave={reset}>
-        <Link to={href} className="sf-shoe-tilt" tabIndex={active ? 0 : -1} aria-label={`${slide.brand} ${slide.name}`}>
+        <Link to={href} className="sf-shoe-tilt" tabIndex={active ? 0 : -1} aria-label={fullName(slide)}>
           <div className={`sf-shoe-float${slide.items.some((it) => !it.cutout) ? ' sf-shoe-bg' : ''}`}>
             {slide.items.map((it, i) => (
               <img key={it.photo} src={it.photo} srcSet={it.srcSet} sizes={it.srcSet ? '(max-width: 959px) 92vw, 640px' : undefined}
-                alt={i === color ? `${slide.brand} ${slide.name}` : ''}
+                alt={i === color ? fullName(slide) : ''}
                 className={`sf-shoe-img${it.cutout ? ' cutout' : ' blend'}${i === color ? ' on' : ''}`}
                 fetchPriority={n === 1 && i === 0 ? 'high' : 'auto'} loading={n === 1 ? 'eager' : 'lazy'} draggable={false} />
             ))}
@@ -121,7 +122,7 @@ function SlideView({ slide, n, active, color, onColor }: { slide: Slide; n: numb
       </div>
       <div className="sf-hc-info">
         <Link to={href} className="sf-hc-name" tabIndex={active ? 0 : -1}>
-          <span className="sf-hc-brand">{slide.brand}</span> {slide.name}
+          <span className="sf-hc-brand">{slide.brand}</span> {modelName(slide)}
         </Link>
         {item.price_from_minor !== undefined && <span className="sf-hc-price">{formatMoney(item.price_from_minor)}</span>}
         {slide.items.length > 1 && (

@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon'
 import { Alert, useErrorText } from '../components/ui'
 import { COLORS, isColor } from '../lib/colors'
 import { formatMoney } from '../lib/money'
+import { fullName, modelName } from '../lib/productName'
 import { get, isNew, useTitle, type Full } from './api'
 import { cart } from './cart'
 import { Rail } from './ProductCard'
@@ -20,7 +21,7 @@ export default function ProductPage() {
   const [photo, setPhoto] = useState(0)
   const [added, setAdded] = useState(false)
   const [needSize, setNeedSize] = useState(false)
-  useTitle(p ? `${p.brand ? p.brand + ' ' : ''}${p.name} — NYXO` : 'NYXO', p ? `${p.name}${p.brand ? `, ${p.brand}` : ''}. ${t('shop.metaProduct')}` : undefined)
+  useTitle(p ? `${fullName(p)} — NYXO` : 'NYXO', p ? `${fullName(p)}. ${t('shop.metaProduct')}` : undefined)
 
   useEffect(() => {
     setP(null)
@@ -55,7 +56,7 @@ export default function ProductPage() {
       setNeedSize(true)
       return
     }
-    cart.add({ variant_id: v.id, product_id: p.id, name: `${p.brand ? p.brand + ' ' : ''}${p.name}`, size: v.size, price_minor: v.price_minor, thumb: p.thumb, max: v.left ?? 10 })
+    cart.add({ variant_id: v.id, product_id: p.id, name: fullName(p), size: v.size, price_minor: v.price_minor, thumb: p.thumb, max: v.left ?? 10 })
     setAdded(true)
   }
 
@@ -93,7 +94,7 @@ export default function ProductPage() {
 
         <div className="sf-buy">
           {isNew(p) && <span className="sf-new">{t('shop.newBadge')}</span>}
-          <h1 className="sf-pdp-title">{p.brand && <span className="sf-pdp-brand">{p.brand}</span>}{p.name}</h1>
+          <h1 className="sf-pdp-title">{p.brand && <span className="sf-pdp-brand">{p.brand}</span>}{modelName(p)}</h1>
           {sub && <p className="sf-muted">{sub}</p>}
           <p className="sf-pdp-price">{formatMoney(v?.price_minor ?? p.price_from_minor)}</p>
 
