@@ -1736,3 +1736,6 @@ a.order-line {
   background: var(--success-soft);
   color: var(--success);
 }
+.sf-map-far {
+  color: var(--danger);
+}

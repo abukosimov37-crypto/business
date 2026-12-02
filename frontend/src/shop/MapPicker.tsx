@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n'
 import { Icon } from '../components/Icon'
-import { DUSHANBE, YANDEX_MAPS_KEY, addressAt, loadYmaps, type Point, type YMap, type YMaps } from './maps'
+import { DUSHANBE, YANDEX_MAPS_KEY, addressAt, inTajikistan, loadYmaps, type Point, type YMap, type YMaps } from './maps'
 
 type Props = {
   value: Point | null
@@ -49,6 +49,7 @@ function MapBox({ start, zoom, onDone, onCancel }: {
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [preview, setPreview] = useState('')
   const [locating, setLocating] = useState(false)
+  const [far, setFar] = useState(false)
   const seq = useRef(0)
 
   useEffect(() => {
@@ -88,6 +89,12 @@ function MapBox({ start, zoom, onDone, onCancel }: {
     if (!m) return
     const [lat, lng] = m.getCenter()
     const p = { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 }
+    if (!inTajikistan(p)) {
+      setFar(true)
+      m.setCenter([DUSHANBE.lat, DUSHANBE.lng], 13, { duration: 300 })
+      return
+    }
+    setFar(false)
     let a = preview
     if (!a && api.current) a = await addressAt(api.current, p).catch(() => '')
     onDone(p, a)
@@ -100,7 +107,7 @@ function MapBox({ start, zoom, onDone, onCancel }: {
         {state === 'ready' && <span className="sf-map-pin" aria-hidden="true"><Icon name="pin" size={36} /></span>}
         {state !== 'ready' && <p className="sf-map-msg sf-muted">{state === 'error' ? t('shop.mapError') : t('common.loading')}</p>}
       </div>
-      <p className="sf-small sf-muted sf-map-hint">{preview || t('shop.mapHint')}</p>
+      <p className={`sf-small sf-map-hint${far ? ' sf-map-far' : ' sf-muted'}`}>{far ? t('shop.mapFar') : preview || t('shop.mapHint')}</p>
       <div className="sf-map-tools">
         <button type="button" className="sf-btn sf-btn-light" onClick={locate} disabled={state !== 'ready' || locating}>
           {locating ? t('common.loading') : t('shop.mapMe')}

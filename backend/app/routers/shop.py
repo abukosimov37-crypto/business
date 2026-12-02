@@ -297,9 +297,17 @@ class OrderIn(BaseModel):
     items: list[OrderItemIn] = Field(min_length=1, max_length=20)
     website: str = ""  # ловушка для ботов: людям поле не видно
     consent: bool = False  # галочка «согласен на обработку персональных данных»
-    # Точка на карте (необязательно); примерно в пределах Таджикистана
-    lat: float | None = Field(default=None, ge=36, le=41.5)
-    lng: float | None = Field(default=None, ge=67, le=75.5)
+    # Точка на карте (необязательно). Точку вне Таджикистана не храним, но и заказ
+    # из-за неё не отклоняем — адрес написан словами
+    lat: float | None = None
+    lng: float | None = None
+
+    def point(self) -> tuple[float, float] | None:
+        if self.lat is None or self.lng is None:
+            return None
+        if not (36 <= self.lat <= 41.5 and 67 <= self.lng <= 75.5):
+            return None
+        return self.lat, self.lng
     pay_method: Literal["cod", "alif"] = "cod"
 
     @field_validator("name", "address", "comment")
@@ -381,8 +389,8 @@ def place_order(data: OrderIn, request: Request, db: DB) -> dict:
                   address=data.address, comment=data.comment, status=OrderStatus.new,
                   sale_id=sale.id, client_token=data.client_token, ip=ip,
                   consent_at=now, consent_version=PRIVACY_VERSION,
-                  lat=data.lat if data.lng is not None else None,
-                  lng=data.lng if data.lat is not None else None,
+                  lat=pt[0] if (pt := data.point()) else None,
+                  lng=pt[1] if pt else None,
                   pay_method=data.pay_method)
     db.add(order)
     db.flush()

@@ -215,13 +215,15 @@ def test_old_order_ip_is_erased(client, db, cat):
 
 def test_order_map_point(client, mgr, cat):
     v = [{"variant_id": cat["v"]["41"]}]
-    # Точка вне Таджикистана — ошибка ввода
-    assert order(client, v, lat=55.75, lng=37.62).status_code == 422
+    # Точка вне Таджикистана не сохраняется, но заказ принимается
+    far = order(client, v, lat=55.75, lng=37.62, phone="90 222 33 44")
+    assert far.status_code == 201
     # Только одна координата не сохраняется
     half = order(client, v, lat=38.56).json()["id"]
     full = order(client, v, lat=38.5598, lng=68.787).json()["id"]
     items = {o["id"]: o for o in client.get("/api/orders", headers=mgr).json()["items"]}
     assert (items[half]["lat"], items[half]["lng"]) == (None, None)
+    assert (items[far.json()["id"]]["lat"], items[far.json()["id"]]["lng"]) == (None, None)
     assert (items[full]["lat"], items[full]["lng"]) == (38.5598, 68.787)
 
 

@@ -55,6 +55,14 @@ export function Cart() {
       navigate(`/shop/order/${body.id}`, { replace: true, state: body })
     } catch (err) {
       if (err instanceof ApiError && err.code === 'insufficient_stock') setError(t('shop.outNow', { size: String(err.data.size ?? '') }))
+      else if (err instanceof ApiError && err.code === 'validation') {
+        // FastAPI: detail = [{loc: ['body', 'address'], ...}] — называем поле
+        const d = err.data as unknown
+        const loc = Array.isArray(d) ? (d[0] as { loc?: unknown[] })?.loc : undefined
+        const field = String(loc?.[1] ?? '')
+        const label = ({ name: 'shop.yourName', phone: 'shop.phone', address: 'shop.address', comment: 'shop.comment' } as const)[field as 'name']
+        setError(label ? t('shop.checkField', { field: t(label) }) : t('shop.checkFields'))
+      }
       else setError(errorText(err))
     } finally {
       setBusy(false)

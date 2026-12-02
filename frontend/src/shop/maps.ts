@@ -11,6 +11,11 @@ export type Point = { lat: number; lng: number }
 // Центр Душанбе — откуда карта открывается по умолчанию
 export const DUSHANBE: Point = { lat: 38.5598, lng: 68.787 }
 
+/** Точка в Таджикистане (примерно) — доставляем только туда. */
+export function inTajikistan(p: Point): boolean {
+  return p.lat >= 36 && p.lat <= 41.5 && p.lng >= 67 && p.lng <= 75.5
+}
+
 /** Ссылка «открыть точку в Яндекс Картах» — для курьера, ключ не нужен. */
 export function mapLink(p: Point): string {
   return `https://yandex.ru/maps/?pt=${p.lng},${p.lat}&z=17&l=map`
