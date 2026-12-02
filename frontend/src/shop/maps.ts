@@ -2,7 +2,7 @@
 // Ключ «JavaScript API и HTTP Геокодер» из кабинета developer.tech.yandex.ru.
 // Ключ всё равно виден в коде страницы — его защищает ограничение
 // «HTTP Referer: nyxostore.com» в кабинете Яндекса. Пустой ключ — кнопки карты нет.
-export const YANDEX_MAPS_KEY = ''
+export const YANDEX_MAPS_KEY = '5816c435-0a8d-4d7c-8b00-7d1a04caf9c0'
 
 export type Point = { lat: number; lng: number }
 
