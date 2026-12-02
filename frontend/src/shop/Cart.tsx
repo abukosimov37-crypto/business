@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { newClientUuid } from '../api/sales'
@@ -27,12 +27,52 @@ export function Cart() {
   const [point, setPoint] = useState<Point | null>(null)
   const [aptHint, setAptHint] = useState(false)
   const [pay, setPay] = useState<PayMethod>('cod')
+  const [promoOpen, setPromoOpen] = useState(false)
+  const [promoText, setPromoText] = useState('')
+  const [promo, setPromo] = useState<{ code: string; discount_minor: number; total_minor: number } | null>(null)
+  const [promoError, setPromoError] = useState<string | null>(null)
+  const [promoBusy, setPromoBusy] = useState(false)
   const [token] = useState(newClientUuid)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   useTitle(`${t('shop.cart')} — NYXO`)
   const total = items.reduce((a, i) => a + i.price_minor * i.qty, 0)
   const count = items.reduce((a, i) => a + i.qty, 0)
+  const promoErrorText = (err: unknown) => {
+    if (err instanceof ApiError && err.code === 'promo_min_total')
+      return t('error.promo_min_total', { sum: formatMoney(Number(err.data.min_total_minor ?? 0)) })
+    return errorText(err)
+  }
+  const lineKey = items.map((i) => `${i.variant_id}x${i.qty}`).join(',')
+
+  async function applyPromo(code = promoText) {
+    if (!code.trim()) return
+    setPromoBusy(true)
+    setPromoError(null)
+    try {
+      const res = await fetch('/api/public/promo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, items: items.map((i) => ({ variant_id: i.variant_id, quantity: i.qty })) }),
+      })
+      const body = await res.json().catch(() => null)
+      if (!res.ok) throw new ApiError(res.status, body?.detail?.code ?? 'unknown', body?.detail ?? {})
+      setPromo({ code: body.code, discount_minor: body.discount_minor, total_minor: body.total_minor })
+    } catch (err) {
+      setPromo(null)
+      setPromoError(promoErrorText(err))
+    } finally {
+      setPromoBusy(false)
+    }
+  }
+
+  // Корзина изменилась — пересчитываем скидку по уже применённому коду
+  useEffect(() => {
+    if (promo && items.length) void applyPromo(promo.code)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lineKey])
+
+  const toPay = promo ? promo.total_minor : total
   const digits = phone.replace(/\D/g, '')
   const phoneOk = digits.length === 9 || (digits.length === 12 && digits.startsWith('992'))
 
@@ -46,7 +86,7 @@ export function Cart() {
       const res = await fetch('/api/public/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ client_token: token, name, phone, address, comment, website: hp, consent, lat: point?.lat ?? null, lng: point?.lng ?? null, pay_method: pay, items: items.map((i) => ({ variant_id: i.variant_id, quantity: i.qty })) }),
+        body: JSON.stringify({ client_token: token, name, phone, address, comment, website: hp, consent, lat: point?.lat ?? null, lng: point?.lng ?? null, pay_method: pay, promo: promo?.code ?? null, items: items.map((i) => ({ variant_id: i.variant_id, quantity: i.qty })) }),
       })
       const body = await res.json().catch(() => null)
       if (!res.ok) throw new ApiError(res.status, body?.detail?.code ?? (res.status === 422 ? 'validation' : 'unknown'), body?.detail ?? {})
@@ -55,6 +95,11 @@ export function Cart() {
       navigate(`/shop/order/${body.id}`, { replace: true, state: body })
     } catch (err) {
       if (err instanceof ApiError && err.code === 'insufficient_stock') setError(t('shop.outNow', { size: String(err.data.size ?? '') }))
+      else if (err instanceof ApiError && err.code.startsWith('promo_')) {
+        setPromo(null)
+        setPromoError(promoErrorText(err))
+        setError(promoErrorText(err))
+      }
       else if (err instanceof ApiError && err.code === 'validation') {
         // FastAPI: detail = [{loc: ['body', 'address'], ...}] — называем поле
         const d = err.data as unknown
@@ -116,8 +161,31 @@ export function Cart() {
       <aside className="sf-summary">
         <h2 className="sf-h3">{t('shop.summary')}</h2>
         <div className="sf-sum-row"><span>{t('shop.subtotal')}</span><span>{formatMoney(total)}</span></div>
+        {promo && (
+          <div className="sf-sum-row sf-sum-discount"><span>{t('shop.promoDiscount', { code: promo.code })}</span><span>−{formatMoney(promo.discount_minor)}</span></div>
+        )}
         <div className="sf-sum-row"><span>{t('shop.delivery')}</span><span>{t('shop.deliveryByCall')}</span></div>
-        <div className="sf-sum-row sf-sum-total"><span>{t('sales.total')}</span><b>{formatMoney(total)}</b></div>
+        <div className="sf-sum-row sf-sum-total"><span>{t('sales.total')}</span><b>{formatMoney(toPay)}</b></div>
+        <div className="sf-promo">
+          {promo ? (
+            <p className="sf-promo-ok">
+              <Icon name="tag" size={16} />{t('shop.promoApplied', { code: promo.code })}
+              <button type="button" className="sf-link" onClick={() => { setPromo(null); setPromoText('') }}>{t('shop.mapRemove')}</button>
+            </p>
+          ) : !promoOpen ? (
+            <button type="button" className="sf-link" onClick={() => setPromoOpen(true)}>{t('shop.promoHave')}</button>
+          ) : (
+            <div className="sf-promo-row">
+              <input className="input" value={promoText} onChange={(e) => setPromoText(e.target.value.toUpperCase())}
+                placeholder={t('shop.promoPlaceholder')} aria-label={t('shop.promoPlaceholder')} autoCapitalize="characters"
+                autoCorrect="off" spellCheck={false} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void applyPromo() } }} />
+              <button type="button" className="sf-btn sf-btn-light" onClick={() => applyPromo()} disabled={!promoText.trim() || promoBusy}>
+                {promoBusy ? '…' : t('shop.promoApply')}
+              </button>
+            </div>
+          )}
+          {promoError && <p className="sf-promo-err" role="alert">{promoError}</p>}
+        </div>
 
         <form className="sf-form" onSubmit={submit}>
           <h2 className="sf-h3">{t('shop.checkout')}</h2>
@@ -151,7 +219,7 @@ export function Cart() {
           </label>
           {error && <Alert>{error}</Alert>}
           <button type="submit" className="sf-btn sf-btn-dark sf-btn-block" disabled={!ready || busy} aria-busy={busy}>
-            {busy ? t('common.loading') : `${t('shop.placeOrder')} · ${formatMoney(total)}`}
+            {busy ? t('common.loading') : `${t('shop.placeOrder')} · ${formatMoney(toPay)}`}
           </button>
         </form>
       </aside>

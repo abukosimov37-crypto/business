@@ -10,7 +10,7 @@ export const TABS: Tab[] = [
   { to: '/stock', label: 'nav.stock', icon: 'box', perm: 'product.view', match: ['/labels', '/purchases', '/admin/stock'] },
   { to: '/orders', label: 'nav.orders', icon: 'bag', perm: 'order.manage' },
   { to: '/reports', label: 'nav.reports', icon: 'chart', perm: 'report.sales', match: ['/expenses', '/debts'] },
-  { to: '/profile', label: 'nav.profile', icon: 'user', match: ['/users', '/notifications', '/audit', '/admin/sales'] },
+  { to: '/profile', label: 'nav.profile', icon: 'user', match: ['/users', '/notifications', '/audit', '/admin/sales', '/promos'] },
 ]
 
 // Боковое меню на компьютере (админ-панель, ТЗ 5.1). perms — достаточно любого из прав
@@ -32,6 +32,7 @@ export const SIDE: { title?: MessageKey; items: SideItem[] }[] = [
       { to: '/reports', label: 'nav.reports', icon: 'chart', perms: ['report.sales'] },
       { to: '/debts', label: 'debts.title', icon: 'wallet', perms: ['debt.view'] },
       { to: '/expenses', label: 'exp.title', icon: 'receipt', perms: ['report.finance'] },
+      { to: '/promos', label: 'promo.title', icon: 'tag', perms: ['price.edit'] },
     ],
   },
   {

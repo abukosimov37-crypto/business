@@ -21,6 +21,8 @@ type Order = {
   lng: number | null
   pay_method: 'cod' | 'alif'
   pay_claimed_at: string | null
+  promo_code: string | null
+  discount_minor: number
   created_at: string
   total_minor: number
   next: Status[]
@@ -105,6 +107,9 @@ export default function Orders() {
                   </a>
                 )}
                 {o.comment && <span className="list-item-sub">«{o.comment}»</span>}
+                {o.promo_code && (
+                  <span className="order-pay">{t('orders.promo', { code: o.promo_code, sum: formatMoney(o.discount_minor) })}</span>
+                )}
                 {o.pay_method === 'alif' && (
                   <span className={`order-pay${o.pay_claimed_at ? ' order-pay-claimed' : ''}`}>
                     {o.pay_claimed_at && o.status !== 'paid' ? t('orders.payClaimed') : t('orders.payAlif')}

@@ -14,6 +14,7 @@ import Sales from './pages/Sales'
 import Notifications from './pages/Notifications'
 import Reports from './pages/Reports'
 import Expenses from './pages/Expenses'
+import Promos from './pages/Promos'
 import Debts from './pages/Debts'
 import AdminStock from './pages/admin/AdminStock'
 import AdminSales from './pages/admin/AdminSales'
@@ -72,6 +73,7 @@ export default function StaffApp() {
         <Route path="profile" element={<Profile />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="users" element={<RequirePerm perm="user.manage"><Users /></RequirePerm>} />
+        <Route path="promos" element={<RequirePerm perm="price.edit"><Promos /></RequirePerm>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

@@ -345,6 +345,9 @@ class Order(Timestamped, Base):
     pay_method: Mapped[str] = mapped_column(String(8), default="cod", server_default="cod")
     # Покупатель нажал «Я оплатил» (перевод ещё проверяет менеджер)
     pay_claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Промокод и скидка по нему (цены в продаже уже со скидкой)
+    promo_code: Mapped[str | None] = mapped_column(String(32))
+    discount_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     status_changed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -538,3 +541,27 @@ __all__ = [
     "User",
     "Variant",
 ]
+
+
+class PromoCode(Base):
+    """Промокод для сайта: скидка в процентах (percent) или суммой (amount_minor)."""
+
+    __tablename__ = "promo_codes"
+    __table_args__ = (
+        CheckConstraint("(percent IS NULL) <> (amount_minor IS NULL)", name="promo_one_kind"),
+        CheckConstraint("percent IS NULL OR (percent >= 1 AND percent <= 90)",
+                        name="promo_percent_range"),
+        CheckConstraint("amount_minor IS NULL OR amount_minor > 0", name="promo_amount_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True)  # всегда ЗАГЛАВНЫМИ
+    percent: Mapped[int | None] = mapped_column(Integer)
+    amount_minor: Mapped[int | None] = mapped_column(BigInteger)
+    min_total_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    expires_on: Mapped[date | None] = mapped_column(Date)  # последний день (Душанбе)
+    max_uses: Mapped[int | None] = mapped_column(Integer)
+    uses: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -123,8 +123,11 @@ def _sold_at(value: datetime | None) -> datetime | None:
 
 
 def create_sale(db: DB, data: SaleIn, user: User, channel: SaleChannel,
-                request: Request | None) -> tuple[Sale, bool]:
-    """Проводит продажу. Возвращает (продажа, создана_сейчас)."""
+                request: Request | None, trusted_prices: bool = False) -> tuple[Sale, bool]:
+    """Проводит продажу. Возвращает (продажа, создана_сейчас).
+
+    trusted_prices — цены посчитал сам сервер (скидка по промокоду), право на смену
+    цены не нужно."""
     if data.client_uuid:
         existing = db.scalar(select(Sale.id).where(Sale.client_uuid == data.client_uuid))
         if existing:
@@ -138,7 +141,7 @@ def create_sale(db: DB, data: SaleIn, user: User, channel: SaleChannel,
         price.setdefault(it.variant_id, it.price_minor)
 
     variants = lock_variants(db, list(qty))
-    can_override = P.SALE_PRICE_OVERRIDE in user.permission_codes
+    can_override = trusted_prices or P.SALE_PRICE_OVERRIDE in user.permission_codes
     for vid, v in variants.items():
         p = price[vid]
         if p is not None and p != v.price_minor and not can_override:

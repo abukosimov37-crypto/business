@@ -75,6 +75,15 @@ export default function Profile() {
                 </Link>
               </li>
             )}
+            {can('price.edit') && (
+              <li>
+                <Link to="/promos" className="list-item list-link">
+                  <Icon name="tag" />
+                  <span className="list-item-body">{t('promo.title')}</span>
+                  <span className="chevron"><Icon name="chevronRight" size={20} /></span>
+                </Link>
+              </li>
+            )}
             {can('audit.view') && (
               <li>
                 <Link to="/audit" className="list-item list-link">

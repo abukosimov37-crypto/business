@@ -535,3 +535,8 @@ a.btn-secondary.list-link {
   padding: 0 var(--s-2);
   font-size: var(--text-xs);
 }
+
+.promo-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .5px;
+}

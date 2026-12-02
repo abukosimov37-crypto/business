@@ -309,6 +309,7 @@ class OrderIn(BaseModel):
             return None
         return self.lat, self.lng
     pay_method: Literal["cod", "alif"] = "cod"
+    promo: str | None = Field(default=None, max_length=40)
 
     @field_validator("name", "address", "comment")
     @classmethod
@@ -327,6 +328,7 @@ def _order_public(o: Order) -> dict:
     return {"id": o.id, "status": o.status.value, "name": o.customer_name,
             "items": items, "total_minor": total, "created_at": o.created_at.isoformat(),
             "pay_method": o.pay_method,
+            "promo_code": o.promo_code, "discount_minor": o.discount_minor,
             "pay_claimed_at": o.pay_claimed_at.isoformat() if o.pay_claimed_at else None}
 
 
@@ -374,10 +376,26 @@ def place_order(data: OrderIn, request: Request, db: DB) -> dict:
     if set(ids) - ok:
         raise HTTPException(404, detail={"code": "variant_not_found"})
 
+    # Промокод: цены со скидкой считает сервер; использование — под блокировкой строки
+    promo = None
+    prices: dict[int, int] = {}
+    if data.promo and data.promo.strip():
+        from app.routers.promo import CheckItem, discounted_prices, find_promo, site_lines
+
+        lines = site_lines(db, [CheckItem(variant_id=i.variant_id, quantity=i.quantity)
+                                for i in data.items])
+        promo = find_promo(db, data.promo, sum(q * p for _, q, p in lines), lock=True)
+        prices = discounted_prices(promo, lines)
+        subtotal = sum(q * p for _, q, p in lines)
+        discount = subtotal - sum(q * prices[vid] for vid, q, _ in lines)
+        promo.uses += 1
+
     site = site_user(db)
-    sale, _ = create_sale(db, SaleIn(items=[{"variant_id": i.variant_id, "quantity": i.quantity}
-                                            for i in data.items], note="Заказ с сайта"),
-                          site, SaleChannel.online, request)
+    note = f"Заказ с сайта, промокод {promo.code}" if promo else "Заказ с сайта"
+    sale, _ = create_sale(db, SaleIn(items=[{"variant_id": i.variant_id, "quantity": i.quantity,
+                                             "price_minor": prices.get(i.variant_id)}
+                                            for i in data.items], note=note),
+                          site, SaleChannel.online, request, trusted_prices=promo is not None)
     customer = db.scalar(select(Customer).where(Customer.phone == phone))
     if customer is None:
         customer = Customer(name=data.name, phone=phone, address=data.address)
@@ -391,7 +409,9 @@ def place_order(data: OrderIn, request: Request, db: DB) -> dict:
                   consent_at=now, consent_version=PRIVACY_VERSION,
                   lat=pt[0] if (pt := data.point()) else None,
                   lng=pt[1] if pt else None,
-                  pay_method=data.pay_method)
+                  pay_method=data.pay_method,
+                  promo_code=promo.code if promo else None,
+                  discount_minor=discount if promo else 0)
     db.add(order)
     db.flush()
     audit(db, user_id=None, action="order_create", entity="order", entity_id=order.id,

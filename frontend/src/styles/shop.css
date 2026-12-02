@@ -1739,3 +1739,38 @@ a.order-line {
 .sf-map-far {
   color: var(--danger);
 }
+
+/* Промокод в корзине */
+.sf-sum-discount {
+  color: var(--success);
+}
+.sf-promo {
+  margin-top: 8px;
+}
+.sf-promo-row {
+  display: flex;
+  gap: 8px;
+}
+.sf-promo-row .input {
+  flex: 1;
+  min-width: 0;
+  text-transform: uppercase;
+}
+.sf-promo-ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0;
+  color: var(--success);
+  font-weight: 600;
+}
+.sf-promo-ok .sf-link {
+  margin-left: 8px;
+  font-weight: 400;
+}
+.sf-promo-err {
+  margin: 6px 0 0;
+  color: var(--danger);
+  font-size: 14px;
+}
