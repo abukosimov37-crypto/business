@@ -14,7 +14,6 @@ import { Cart, Done } from './Cart'
 import Privacy from './Privacy'
 import Legal from './Legal'
 import Support from './Support'
-import AlifTest from './AlifTest'
 import { LEGAL_LINKS } from './legalDocs'
 import { useVisitTracking } from './visit'
 
@@ -204,7 +203,6 @@ export default function Shop() {
         <Route path="privacy" element={<Privacy />} />
         <Route path="legal/:doc" element={<Legal />} />
         <Route path="support" element={<Support />} />
-        <Route path="alif-test" element={<AlifTest />} />
         <Route path="*" element={<Home />} />
       </Routes>
     </Layout>
