@@ -1705,9 +1705,9 @@ a.order-line {
   font-size: 14px;
 }
 .sf-paybox-big {
-  font-size: 22px;
-  letter-spacing: .5px;
-  overflow-wrap: anywhere;
+  font-size: clamp(18px, 5.4vw, 22px);
+  letter-spacing: .3px;
+  white-space: nowrap;
 }
 .sf-paybox-steps {
   margin: 0;
