@@ -31,7 +31,13 @@ export async function get<T>(path: string): Promise<T> {
   try {
     res = await fetch(path)
   } catch {
-    throw new ApiError(0, 'network')
+    // Мобильная сеть могла моргнуть — одна повторная попытка через секунду
+    await new Promise((r) => setTimeout(r, 1000))
+    try {
+      res = await fetch(path)
+    } catch {
+      throw new ApiError(0, 'network')
+    }
   }
   if (!res.ok) {
     const b = await res.json().catch(() => null)
