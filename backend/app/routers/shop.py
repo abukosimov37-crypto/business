@@ -443,7 +443,8 @@ def claim_paid(order_id: int, data: PaidIn, request: Request, db: DB) -> dict:
         audit(db, user_id=None, action="order_pay_claim", entity="order", entity_id=o.id,
               new={"pay_method": o.pay_method}, request=request)
         notify(db, managers(db), "order_paid_claim", f"Заказ №{o.id}: покупатель оплатил",
-               f"{o.customer_name} сообщает о переводе в Alif Mobi — проверьте поступление",
+               f"{o.customer_name} сообщает о переводе в Alif Mobi — проверьте поступление"
+               f" (комментарий «Заказ {o.id}»)",
                {"order_id": o.id})
         db.commit()
     return _order_public(_load_order(db, o.id))

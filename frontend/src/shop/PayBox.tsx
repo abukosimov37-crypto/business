@@ -8,14 +8,16 @@ import { ALIF_PAY_LINK, ALIF_PAY_NAME, ALIF_PAY_NUMBER, alifAppUrl, alifNumberDi
 /** Оплата заказа переводом в Alif Mobi: сумма, номер, «Скопировать», «Я оплатил». */
 export function PayBox({ order }: { order: LastOrder }) {
   const { t } = useI18n()
-  const [copied, setCopied] = useState<'num' | 'sum' | null>(null)
+  const [copied, setCopied] = useState<'num' | 'sum' | 'note' | null>(null)
   const [claimed, setClaimed] = useState(!!order.pay_claimed_at)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const amount = String(Math.round(order.total_minor / 100))
 
-  async function copy(what: 'num' | 'sum') {
-    if (await copyText(what === 'num' ? alifNumberDigits() : amount)) {
+  const note = t('shop.payNoteText', { id: String(order.id) })
+
+  async function copy(what: 'num' | 'sum' | 'note') {
+    if (await copyText(what === 'num' ? alifNumberDigits() : what === 'sum' ? amount : note)) {
       setCopied(what)
       setTimeout(() => setCopied(null), 2000)
     }
@@ -83,6 +85,13 @@ export function PayBox({ order }: { order: LastOrder }) {
           {copied === 'num' ? t('shop.copied') : t('shop.copy')}
         </button>
       </div>}
+      <div className="sf-paybox-row">
+        <span className="sf-muted">{t('shop.payComment')}</span>
+        <b className="sf-paybox-big">{note}</b>
+        <button type="button" className="sf-btn sf-btn-light sf-btn-sm" onClick={() => copy('note')}>
+          {copied === 'note' ? t('shop.copied') : t('shop.copy')}
+        </button>
+      </div>
       {ALIF_PAY_NAME && <p className="sf-small sf-muted">{t('shop.payName', { name: ALIF_PAY_NAME })}</p>}
       <ol className="sf-paybox-steps">
         <li>{ALIF_PAY_LINK ? t('shop.payStepLink') : t('shop.payStep1')}</li>
