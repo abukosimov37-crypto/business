@@ -1418,7 +1418,7 @@
 }
 @media (min-width: 768px) {
   .sf-footer-grid {
-    grid-template-columns: 1.4fr 1fr 1.4fr auto;
+    grid-template-columns: 1.3fr 1fr 1.2fr 1.2fr auto;
   }
 }
 .sf-footer h2 {
@@ -1773,4 +1773,88 @@ a.order-line {
   margin: 6px 0 0;
   color: var(--danger);
   font-size: 14px;
+}
+
+/* Юридические страницы, ссылка «к содержанию», уведомление о хранилище */
+.sf-legal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.sf-legal-dl {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.sf-legal-dl > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 30%) 1fr;
+  gap: 12px;
+}
+.sf-legal-dl dt {
+  color: var(--text-2);
+}
+.sf-legal-dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.sf-legal-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--sf-gray);
+}
+.sf-legal-box p {
+  margin: 0;
+  flex: 1 1 220px;
+}
+.sf-skip {
+  position: absolute;
+  left: 8px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent) !important;
+}
+.sf-skip:focus {
+  top: 8px;
+}
+.sf-main:focus {
+  outline: none;
+}
+.sf-notice {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 60;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.sf-notice p {
+  margin: 0;
+  flex: 1;
+}
+.sf-notice a {
+  text-decoration: underline !important;
+}
+.sf-notice .sf-btn {
+  flex: none;
 }

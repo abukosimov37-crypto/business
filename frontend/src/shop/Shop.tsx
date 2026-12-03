@@ -12,6 +12,8 @@ import Catalog from './Catalog'
 import ProductPage from './ProductPage'
 import { Cart, Done } from './Cart'
 import Privacy from './Privacy'
+import Legal from './Legal'
+import { LEGAL_LINKS } from './legalDocs'
 import { useVisitTracking } from './visit'
 
 // --------------------------------------------------------------- каркас витрины
@@ -125,7 +127,10 @@ function Footer() {
           <h2>{t('shop.buyers')}</h2>
           <p>{t('shop.infoDelivery')}</p>
           <p>{t('shop.payNote')}</p>
-          <Link to="/shop/privacy">{t('shop.privacy')}</Link>
+        </div>
+        <div>
+          <h2>{t('shop.docs')}</h2>
+          {LEGAL_LINKS.map((l) => <Link key={l.to} to={l.to}>{t(l.label)}</Link>)}
         </div>
         <div>
           <h2>{t('shop.language')}</h2>
@@ -140,14 +145,38 @@ function Footer() {
   )
 }
 
+const NOTICE_KEY = 'shop.noticeSeen'
+
+/** Короткое уведомление о хранилище браузера: показывается один раз. */
+function StorageNotice() {
+  const { t } = useI18n()
+  const [seen, setSeen] = useState(() => {
+    try { return localStorage.getItem(NOTICE_KEY) === '1' } catch { return true }
+  })
+  if (seen) return null
+  const ok = () => {
+    try { localStorage.setItem(NOTICE_KEY, '1') } catch { /* приватный режим */ }
+    setSeen(true)
+  }
+  return (
+    <div className="sf-notice" role="region" aria-label={t('shop.docCookies')}>
+      <p>{t('shop.notice')} <Link to="/shop/legal/cookies" onClick={ok}>{t('shop.noticeMore')}</Link></p>
+      <button type="button" className="sf-btn sf-btn-dark" onClick={ok}>{t('shop.noticeOk')}</button>
+    </div>
+  )
+}
+
 function Layout({ children }: { children: ReactNode }) {
+  const { t } = useI18n()
   const { pathname } = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   return (
     <div className="sf">
+      <a href="#main" className="sf-skip">{t('shop.skip')}</a>
       <Header />
-      <main className="sf-main">{children}</main>
+      <main id="main" className="sf-main" tabIndex={-1}>{children}</main>
       <Footer />
+      <StorageNotice />
     </div>
   )
 }
@@ -169,6 +198,7 @@ export default function Shop() {
         <Route path="cart" element={<Cart />} />
         <Route path="order/:id" element={<Done />} />
         <Route path="privacy" element={<Privacy />} />
+        <Route path="legal/:doc" element={<Legal />} />
         <Route path="*" element={<Home />} />
       </Routes>
     </Layout>

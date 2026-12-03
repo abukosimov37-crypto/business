@@ -213,8 +213,15 @@ export function Cart() {
           <label className="sf-consent">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
             <span>
-              {t('shop.consent')}{' '}
-              <Link to="/shop/privacy" target="_blank" rel="noopener">{t('shop.privacyLink')}</Link>{t('shop.consentEnd')}
+              {t('shop.agree').split(/(\{\w+\})/).map((part, i) => {
+                const links: Record<string, [string, string]> = {
+                  '{terms}': ['/shop/legal/terms', t('shop.agreeTerms')],
+                  '{consent}': ['/shop/legal/consent', t('shop.agreeConsent')],
+                  '{privacy}': ['/shop/privacy', t('shop.privacyLink')],
+                }
+                const l = links[part]
+                return l ? <Link key={i} to={l[0]} target="_blank" rel="noopener">{l[1]}</Link> : part
+              })}
             </span>
           </label>
           {error && <Alert>{error}</Alert>}

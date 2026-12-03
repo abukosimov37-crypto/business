@@ -7,6 +7,17 @@ import { useAuth } from '../auth/AuthContext'
 // Сотрудники (вошли в приложение на этом телефоне) не считаются.
 
 const KEY = 'shop.visitor'
+const OFF_KEY = 'shop.noStats'
+
+/** Покупатель отключил подсчёт посещений на странице «Cookie». */
+export function statsOff(): boolean {
+  try { return localStorage.getItem(OFF_KEY) === '1' } catch { return false }
+}
+export function setStatsOff(off: boolean) {
+  try {
+    if (off) { localStorage.setItem(OFF_KEY, '1'); localStorage.removeItem(KEY) } else localStorage.removeItem(OFF_KEY)
+  } catch { /* без хранилища подсчёт и так живёт до закрытия вкладки */ }
+}
 let memory: string | null = null
 let lastPath: string | null = null // одна отметка на открытие страницы, без повторов
 
@@ -38,7 +49,7 @@ export function useVisitTracking() {
   const { pathname } = useLocation()
   const { me } = useAuth()
   useEffect(() => {
-    if (me || navigator.webdriver || lastPath === pathname) return
+    if (me || navigator.webdriver || lastPath === pathname || statsOff()) return
     lastPath = pathname
     fetch('/api/public/visit', {
       method: 'POST',

@@ -44,7 +44,7 @@ ORDERS_PER_IP_PER_HOUR = 30
 ORDERS_PER_PHONE_PER_HOUR = 5
 # Политика конфиденциальности: редакция, на которую покупатель дал согласие.
 # Меняется вместе с текстом политики на сайте (frontend/src/shop/Privacy.tsx)
-PRIVACY_VERSION = "2026-12-03"
+PRIVACY_VERSION = "2026-12-03.2"
 # IP-адрес нужен только против спама (лимит заказов за час) — дольше не храним
 IP_KEEP_DAYS = 30
 
