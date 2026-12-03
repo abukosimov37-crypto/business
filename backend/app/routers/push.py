@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 
 from app import push
+from app.config import get_settings
 from app.deps import DB, CurrentUser
 from app.models import PushSubscription
 
@@ -66,6 +67,6 @@ def unsubscribe(data: EndpointIn, db: DB, user: CurrentUser) -> None:
 def test_push(db: DB, user: CurrentUser) -> dict:
     """Проверочное уведомление на все устройства текущего сотрудника (сразу, не в фоне)."""
     return push.send_to_users([user.id], {
-        "title": "NYXO: уведомления работают",
+        "title": f"{get_settings().brand}: уведомления работают",
         "body": "Так будут приходить новые заказы с сайта.",
         "url": "/notifications", "tag": "test"})

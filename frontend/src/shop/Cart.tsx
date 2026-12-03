@@ -12,6 +12,7 @@ import { MapPicker } from './MapPicker'
 import { ALIF_PAY_ON, loadLastOrder, saveLastOrder, type PayMethod } from './pay'
 import { PayBox } from './PayBox'
 import type { Point } from './maps'
+import { BRAND } from '../brand'
 
 export function Cart() {
   const { t } = useI18n()
@@ -35,7 +36,7 @@ export function Cart() {
   const [token] = useState(newClientUuid)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  useTitle(`${t('shop.cart')} — NYXO`)
+  useTitle(`${t('shop.cart')} — ${BRAND.name}`)
   const total = items.reduce((a, i) => a + i.price_minor * i.qty, 0)
   const count = items.reduce((a, i) => a + i.qty, 0)
   const promoErrorText = (err: unknown) => {
@@ -237,7 +238,7 @@ export function Cart() {
 export function Done() {
   const { id } = useParams()
   const { t } = useI18n()
-  useTitle(`${t('shop.thanks')} — NYXO`)
+  useTitle(`${t('shop.thanks')} — ${BRAND.name}`)
   const last = loadLastOrder(Number(id))
   return (
     <div className="sf-wrap sf-empty">

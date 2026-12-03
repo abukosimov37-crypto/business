@@ -9,6 +9,7 @@ import { fullName, modelName } from '../lib/productName'
 import { get, isNew, useTitle, type Full } from './api'
 import { cart } from './cart'
 import { Rail } from './ProductCard'
+import { BRAND } from '../brand'
 
 export default function ProductPage() {
   const { id } = useParams()
@@ -21,7 +22,7 @@ export default function ProductPage() {
   const [photo, setPhoto] = useState(0)
   const [added, setAdded] = useState(false)
   const [needSize, setNeedSize] = useState(false)
-  useTitle(p ? `${fullName(p)} — NYXO` : 'NYXO', p ? `${fullName(p)}. ${t('shop.metaProduct')}` : undefined)
+  useTitle(p ? `${fullName(p)} — ${BRAND.name}` : BRAND.name, p ? `${fullName(p)}. ${t('shop.metaProduct')}` : undefined)
 
   useEffect(() => {
     setP(null)

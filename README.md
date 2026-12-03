@@ -89,6 +89,10 @@ cd backend  && .venv/bin/python -m pytest && .venv/bin/ruff check app tests && .
 cd frontend && npx tsc -b && npm run lint && npx vitest run && npm run build
 ```
 
+## Новый магазин на этом шаблоне
+
+Настройки магазина — `frontend/src/brand.ts`, пошагово — [docs/TEMPLATE.md](docs/TEMPLATE.md).
+
 ## Продакшен (VPS)
 
 Ubuntu 22.04/24.04, 2 ядра, 2–4 ГБ памяти. A-записи `@` и `www` домена указывают на IP сервера.

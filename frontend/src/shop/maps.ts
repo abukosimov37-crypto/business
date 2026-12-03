@@ -1,15 +1,16 @@
+import { BRAND } from '../brand'
 // Яндекс Карты в корзине: покупатель отмечает точку доставки.
 // Ключ «JavaScript API и HTTP Геокодер» из кабинета developer.tech.yandex.ru.
 // Ключ всё равно виден в коде страницы — его защищает ограничение
-// «HTTP Referer: nyxostore.com» в кабинете Яндекса. Пустой ключ — кнопки карты нет.
-export const YANDEX_MAPS_KEY = '5816c435-0a8d-4d7c-8b00-7d1a04caf9c0'
+// «HTTP Referer: <домен магазина>» в кабинете Яндекса. Пустой ключ — кнопки карты нет.
+export const YANDEX_MAPS_KEY = BRAND.yandex.mapsKey
 // Отдельный ключ «HTTP Геокодер» — адрес по точке (ключ JavaScript API этого не умеет)
-export const YANDEX_GEOCODER_KEY = 'bb91e814-ace5-435a-98a9-43b114e1a280'
+export const YANDEX_GEOCODER_KEY = BRAND.yandex.geocoderKey
 
 export type Point = { lat: number; lng: number }
 
 // Центр Душанбе — откуда карта открывается по умолчанию
-export const DUSHANBE: Point = { lat: 38.5598, lng: 68.787 }
+export const DUSHANBE: Point = BRAND.mapCenter
 
 /** Точка в Таджикистане (примерно) — доставляем только туда. */
 export function inTajikistan(p: Point): boolean {

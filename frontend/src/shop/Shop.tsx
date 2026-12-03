@@ -16,6 +16,7 @@ import Legal from './Legal'
 import Support from './Support'
 import { LEGAL_LINKS } from './legalDocs'
 import { useVisitTracking } from './visit'
+import { BRAND } from '../brand'
 
 // --------------------------------------------------------------- каркас витрины
 
@@ -63,7 +64,7 @@ function Header() {
           <button type="button" className="sf-icon sf-only-mobile" onClick={() => setMenu(true)} aria-label={t('shop.menu')}>
             <Icon name="menu" size={24} />
           </button>
-          <Link to="/shop" className="sf-logo" aria-label={`NYXO — ${t('shop.home')}`}>NYXO</Link>
+          <Link to="/shop" className="sf-logo" aria-label={`${BRAND.name} — ${t('shop.home')}`}>{BRAND.name}</Link>
           <nav className="sf-nav sf-only-desktop" aria-label={t('shop.catalog')}>
             {links.map((l) => <NavLink key={l.to} to={l.to}>{l.label}</NavLink>)}
           </nav>
@@ -91,7 +92,7 @@ function Header() {
       {menu && (
         <div className="sf-drawer" role="dialog" aria-modal="true" aria-label={t('shop.menu')}>
           <div className="sf-drawer-top">
-            <Link to="/shop" className="sf-logo" onClick={() => setMenu(false)} aria-label={`NYXO — ${t('shop.home')}`}>NYXO</Link>
+            <Link to="/shop" className="sf-logo" onClick={() => setMenu(false)} aria-label={`${BRAND.name} — ${t('shop.home')}`}>{BRAND.name}</Link>
             <button type="button" className="sf-icon" onClick={() => setMenu(false)} aria-label={t('common.close')}><Icon name="close" size={24} /></button>
           </div>
           <nav className="sf-drawer-nav">
@@ -117,7 +118,7 @@ function Footer() {
     <footer className="sf-footer">
       <div className="sf-wrap sf-footer-grid">
         <div>
-          <div className="sf-logo sf-logo-light">NYXO</div>
+          <div className="sf-logo sf-logo-light">{BRAND.name}</div>
           <p>{t('shop.footerAbout')}</p>
         </div>
         <div>
@@ -141,7 +142,7 @@ function Footer() {
         </div>
       </div>
       <div className="sf-wrap sf-footer-bottom">
-        <span>© {new Date().getFullYear()} NYXO · {t('shop.footer')}</span>
+        <span>© {new Date().getFullYear()} {BRAND.name} · {t('shop.footer')}</span>
         {me ? <Link to="/">{t('shop.toApp')}</Link> : <Link to="/login">{t('shop.staff')}</Link>}
       </div>
     </footer>
@@ -192,6 +193,7 @@ function Index() {
 
 export default function Shop() {
   useVisitTracking()
+  useEffect(() => { document.documentElement.style.setProperty('--sf-brand', BRAND.color) }, [])
   return (
     <Layout>
       <Routes>

@@ -6,11 +6,20 @@ import { COMPANY } from './company'
 import { DOC_KEYS, LEGAL_LINKS, RU, TG, type Doc, type DocKey } from './legalDocs'
 import { setStatsOff, statsOff } from './visit'
 import Home from './Home'
+import { BRAND } from '../brand'
 
 /** Общая разметка юридической страницы. */
-export function DocView({ doc, before, after }: { doc: Doc; before?: ReactNode; after?: ReactNode }) {
-  const { t } = useI18n()
-  useTitle(`${doc.title} — NYXO`)
+/** Подставляет данные магазина в текст документа: {brand}, {site}, {city}, {cityName}, {about}. */
+function fill(text: string, lang: 'ru' | 'tg'): string {
+  return text.replaceAll('{brand}', BRAND.name).replaceAll('{site}', BRAND.site)
+    .replaceAll('{cityName}', BRAND.city.name[lang]).replaceAll('{city}', BRAND.city[lang])
+    .replaceAll('{about}', BRAND.about[lang])
+}
+
+export function DocView({ doc: raw, before, after }: { doc: Doc; before?: ReactNode; after?: ReactNode }) {
+  const { t, lang } = useI18n()
+  const doc = { ...raw, sections: raw.sections.map((s) => ({ h: fill(s.h, lang), p: s.p.map((x) => fill(x, lang)) })) }
+  useTitle(`${doc.title} — ${BRAND.name}`)
   return (
     <article className="sf-wrap sf-legal">
       <h1 className="sf-h1">{doc.title}</h1>

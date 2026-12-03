@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     media_dir: str = "media"
     # Том с ночными бэкапами (только чтение) — статус виден в /api/health
     backup_dir: str = ""
+    # Название магазина в push-уведомлениях (SHOP_BRAND в .env)
+    brand: str = "NYXO"
     environment: str = "dev"  # dev | prod
 
     @property

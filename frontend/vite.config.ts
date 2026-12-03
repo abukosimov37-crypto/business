@@ -2,14 +2,22 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 import { VitePWA } from 'vite-plugin-pwa'
+import { BRAND } from './src/brand'
 
 // HTTPS=1 npm run dev — самоподписанный HTTPS для проверки с iPhone в локальной сети
 // (Safari даёт доступ к камере только по HTTPS).
 const useHttps = process.env.HTTPS === '1'
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 
 export default defineConfig({
   plugins: [
     react(),
+    // Заголовок страницы из настроек магазина (src/brand.ts)
+    {
+      name: 'shop-brand-title',
+      transformIndexHtml: (html: string) => html.replace('%SHOP_TITLE%',
+        `${BRAND.texts.ru['shop.name'] ?? BRAND.name} — ${lowerFirst(BRAND.texts.ru['shop.tagline'] ?? '')}`),
+    },
     ...(useHttps ? [basicSsl()] : []),
     VitePWA({
       registerType: 'autoUpdate',

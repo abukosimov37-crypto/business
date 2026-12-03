@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import ru, { type MessageKey } from './ru'
 import tg from './tg'
 import { setDateLang } from '../lib/time'
+import { BRAND } from '../brand'
 
 export type Lang = 'ru' | 'tg'
 export type { MessageKey }
@@ -11,7 +12,7 @@ const dictionaries: Record<Lang, Partial<Record<MessageKey, string>>> = { ru, tg
 const LANG_KEY = 'lang'
 
 export function translate(lang: Lang, key: MessageKey, vars?: Record<string, string | number>) {
-  let s: string = dictionaries[lang][key] ?? ru[key] ?? key
+  let s: string = BRAND.texts[lang][key] ?? dictionaries[lang][key] ?? BRAND.texts.ru[key] ?? ru[key] ?? key
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v))
   return s
 }

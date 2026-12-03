@@ -100,6 +100,7 @@
   }
 }
 .sf-logo {
+  color: var(--sf-brand, inherit);
   font-family: var(--sf-display);
   font-weight: 700;
   font-size: 28px;
@@ -249,11 +250,13 @@
 }
 .sf .sf-btn-dark,
 .sf-sheet .sf-btn-dark {
-  background: var(--text);
+  /* цвет магазина из src/brand.ts */
+  background: var(--sf-brand, var(--text));
   color: #fff;
 }
 .sf-btn-dark:hover:not(:disabled) {
-  background: #3a3a3a;
+  background: var(--sf-brand, var(--text));
+  filter: brightness(1.35);
 }
 .sf .sf-btn-light {
   background: #fff;

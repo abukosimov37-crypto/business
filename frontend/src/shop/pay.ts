@@ -1,12 +1,13 @@
+import { BRAND } from '../brand'
 // Оплата переводом в Alif Mobi: покупатель после заказа видит сумму и номер,
 // копирует номер, переводит в приложении Алифа и жмёт «Я оплатил».
 // Пустой номер — выбора способа оплаты в корзине нет (только при получении).
-export const ALIF_PAY_NUMBER = '+992 55 590 00 20'
+export const ALIF_PAY_NUMBER = BRAND.alif.number
 // Как получатель отображается в Alif Mobi — покупатель сверит перед переводом
-export const ALIF_PAY_NAME = ''
+export const ALIF_PAY_NAME = BRAND.alif.receiverName
 // Платёжная ссылка Alif Business (PayLink) — кнопка «Оплатить в Алиф» откроет её.
 // Пока ссылки нет — покупатель копирует номер и переводит в Alif Mobi сам.
-export const ALIF_PAY_LINK = ''
+export const ALIF_PAY_LINK = BRAND.alif.payLink
 
 /** Способ оплаты онлайн включён, если есть ссылка или номер. */
 export const ALIF_PAY_ON = !!(ALIF_PAY_LINK || ALIF_PAY_NUMBER)

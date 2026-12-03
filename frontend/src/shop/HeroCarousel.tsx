@@ -6,6 +6,7 @@ import { COLORS, isColor } from '../lib/colors'
 import { formatMoney } from '../lib/money'
 import { fullName, modelName } from '../lib/productName'
 import type { HeroSlide } from './api'
+import { BRAND } from '../brand'
 
 // Баннер-карусель главной: одна модель — один слайд (свайп влево/вправо), её цвета — кружки.
 // Слайды — товары с галочкой «в баннере». Пока таких нет — фото по умолчанию (белые кроссовки).
@@ -61,7 +62,7 @@ export function HeroCarousel({ slides: fromServer }: { slides: HeroSlide[] | nul
   return (
     <div className="sf-hc" onPointerEnter={() => { paused.current = true }} onPointerLeave={() => { paused.current = false }}
       onTouchStart={() => { paused.current = true }}>
-      {slides === FALLBACK && <span className="sf-hero-word" aria-hidden="true">NYXO</span>}
+      {slides === FALLBACK && <span className="sf-hero-word" aria-hidden="true">{BRAND.name}</span>}
       <div className="sf-hc-track" ref={track} onScroll={onScroll} role="group" aria-roledescription="carousel">
         {slides.map((s, i) => (
           <SlideView key={`${s.brand}|${s.name}`} slide={s} n={i + 1} active={i === index}

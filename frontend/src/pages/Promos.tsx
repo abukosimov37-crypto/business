@@ -7,6 +7,7 @@ import { Alert, Button, EmptyState, Sheet, Switch, TextField, useErrorText } fro
 import { Chips } from '../components/product'
 import { formatMoney, parseMoney } from '../lib/money'
 import { dayToDate, fmtDay, shopDay } from '../lib/time'
+import { BRAND } from '../brand'
 
 type Promo = {
   id: number; code: string; percent: number | null; amount_minor: number | null
@@ -135,7 +136,7 @@ function AddPromo({ onClose, onSaved }: { onClose: () => void; onSaved: () => vo
     <Sheet title={t('promo.new')} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
         <TextField label={t('promo.code')} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())}
-          autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder="NYXO10" autoFocus />
+          autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder={`${BRAND.name.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 8) || 'SALE'}10`} autoFocus />
         <Chips<'percent' | 'amount'> label={t('promo.kind')} value={kind} onChange={setKind}
           options={[{ value: 'percent', label: t('promo.kindPercent') }, { value: 'amount', label: t('promo.kindAmount') }]} />
         <TextField label={kind === 'percent' ? t('promo.percent') : t('promo.amount')} value={value}

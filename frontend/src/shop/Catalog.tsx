@@ -7,6 +7,7 @@ import { Alert, useErrorText } from '../components/ui'
 import { parseMoney } from '../lib/money'
 import { AUDIENCES, get, useTitle, type Audience, type Card, type Meta } from './api'
 import { ProductCard } from './ProductCard'
+import { BRAND } from '../brand'
 
 const PAGE = 24
 type Section = 'all' | 'new' | Audience
@@ -33,7 +34,7 @@ export default function Catalog({ section: forced }: { section?: Section }) {
     sort: params.get('sort') ?? 'new',
   }
   const title = f.q ? t('shop.results', { q: f.q }) : section === 'all' ? t('shop.navAll') : section === 'new' ? t('shop.navNew') : t(`shop.aud.${section}`)
-  useTitle(`${title} — NYXO`, t('shop.metaDescription'))
+  useTitle(`${title} — ${BRAND.name}`, t('shop.metaDescription'))
 
   // Размеры, бренды и категории — только те, что есть в этом разделе
   useEffect(() => {
@@ -134,7 +135,7 @@ export default function Catalog({ section: forced }: { section?: Section }) {
     <div className="sf-wrap sf-catalog">
       <div className="sf-catalog-head">
         <nav className="sf-crumbs" aria-label={t('shop.catalog')}>
-          <Link to="/shop">NYXO</Link><span>/</span><span>{title}</span>
+          <Link to="/shop">{BRAND.name}</Link><span>/</span><span>{title}</span>
         </nav>
         <h1 className="sf-h1">{title} {data && <span className="sf-muted sf-count">({data.total})</span>}</h1>
         <div className="sf-catalog-bar">

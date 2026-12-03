@@ -6,6 +6,7 @@ import { Alert, TextField, useErrorText } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { useTitle } from './api'
 import { COMPANY } from './company'
+import { BRAND } from '../brand'
 
 const FAQ: [MessageKey, MessageKey][] = [
   ['shop.faqOrderQ', 'shop.faqOrderA'],
@@ -21,7 +22,7 @@ const digits = COMPANY.phone.replace(/\D/g, '')
 export default function Support() {
   const { t } = useI18n()
   const errorText = useErrorText()
-  useTitle(`${t('shop.support')} — NYXO`)
+  useTitle(`${t('shop.support')} — ${BRAND.name}`)
   const msgId = useId()
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
@@ -66,7 +67,7 @@ export default function Support() {
       {digits && (
         <div className="sf-support-actions">
           <a className="sf-btn sf-btn-dark" href={`tel:+${digits}`}><Icon name="phone" size={18} />{t('shop.supportCall')}</a>
-          <a className="sf-btn sf-btn-light" href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer">{t('shop.supportWhatsapp')}</a>
+          {COMPANY.whatsapp && <a className="sf-btn sf-btn-light" href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer">{t('shop.supportWhatsapp')}</a>}
           {COMPANY.telegram && (
             <a className="sf-btn sf-btn-light" href={`https://t.me/${COMPANY.telegram.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer">{t('shop.supportTelegram')}</a>
           )}

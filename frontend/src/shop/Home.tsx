@@ -5,12 +5,13 @@ import { Icon } from '../components/Icon'
 import { get, useTitle, type Home as HomeData } from './api'
 import { Rail } from './ProductCard'
 import { HeroCarousel } from './HeroCarousel'
+import { BRAND } from '../brand'
 
 export default function Home() {
   const { t } = useI18n()
   const [d, setD] = useState<HomeData | null>(null)
   const [failed, setFailed] = useState(false)
-  useTitle(`NYXO — ${t('shop.tagline')}`, t('shop.metaDescription'))
+  useTitle(`${BRAND.name} — ${t('shop.tagline')}`, t('shop.metaDescription'))
 
   useEffect(() => {
     get<HomeData>('/api/public/home').then(setD).catch(() => setFailed(true))
