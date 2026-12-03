@@ -31,7 +31,8 @@ type Coords = [number, number]
 export interface YMap {
   getCenter(): Coords
   setCenter(c: Coords, zoom?: number, opts?: { duration?: number }): void
-  events: { add(name: string, cb: () => void): void }
+  panTo(c: Coords, opts?: { duration?: number }): void
+  events: { add(name: string, cb: (e: { get(k: 'coords'): Coords }) => void): void }
   destroy(): void
 }
 interface GeoResult { geoObjects: { get(i: number): { getAddressLine(): string } | undefined } }
@@ -74,10 +75,16 @@ export async function addressAt(ymaps: YMaps, p: Point): Promise<string> {
   if (YANDEX_GEOCODER_KEY) {
     const u = `https://geocode-maps.yandex.ru/1.x/?apikey=${encodeURIComponent(YANDEX_GEOCODER_KEY)}` +
       `&geocode=${p.lng},${p.lat}&format=json&results=1&lang=ru_RU`
-    const r = await fetch(u)
-    if (r.ok) {
-      const a = addressFromGeocoder(await r.json())
-      if (a) return a
+    try {
+      const ctl = new AbortController()
+      const timer = setTimeout(() => ctl.abort(), 7000)
+      const r = await fetch(u, { signal: ctl.signal }).finally(() => clearTimeout(timer))
+      if (r.ok) {
+        const a = addressFromGeocoder(await r.json())
+        if (a) return a
+      }
+    } catch {
+      // сеть или блокировщик — пробуем геокодер из скрипта карты
     }
   }
   const res = await ymaps.geocode([p.lat, p.lng], { results: 1 })

@@ -30,6 +30,10 @@ function Header() {
     setMenu(false)
     setSearch(false)
   }, [pathname])
+  // Если на телефоне остался офлайн-кэш приложения сотрудников, сразу проверяем новую версию сайта
+  useEffect(() => {
+    navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {})
+  }, [])
   useEffect(() => {
     document.body.style.overflow = menu ? 'hidden' : ''
     return () => { document.body.style.overflow = '' }

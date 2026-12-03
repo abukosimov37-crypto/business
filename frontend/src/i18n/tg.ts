@@ -464,6 +464,7 @@ const tg: Record<MessageKey, string> = {
   'promo.badPercent': 'Фоиз — адади бутун аз 1 то 90',
   'promo.badUses': 'Миқдор — адади бутун аз 1',
   'orders.promo': 'Промокод {code}: −{sum}',
+  'shop.mapNoAddress': 'Нуқта сабт шуд, вале суроға муайян нашуд — кӯча ва хонаро нависед',
   'shop.comment': 'Шарҳ (ҳатмӣ нест)',
   'shop.placeOrder': 'Фармоиш додан',
   'shop.badPhone': 'Рақамро санҷед: 9 рақам, масалан 93 123 45 67',

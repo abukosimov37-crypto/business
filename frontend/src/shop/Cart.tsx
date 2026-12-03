@@ -25,7 +25,7 @@ export function Cart() {
   const [hp, setHp] = useState('')
   const [consent, setConsent] = useState(false)
   const [point, setPoint] = useState<Point | null>(null)
-  const [aptHint, setAptHint] = useState(false)
+  const [aptHint, setAptHint] = useState<'' | 'apt' | 'none'>('')
   const [pay, setPay] = useState<PayMethod>('cod')
   const [promoOpen, setPromoOpen] = useState(false)
   const [promoText, setPromoText] = useState('')
@@ -191,11 +191,11 @@ export function Cart() {
           <h2 className="sf-h3">{t('shop.checkout')}</h2>
           <TextField label={t('shop.yourName')} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required minLength={2} />
           <TextField label={t('shop.phone')} value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel" placeholder="+992 __ ___ __ __" required />
-          <TextField label={t('shop.address')} value={address} onChange={(e) => { setAddress(e.target.value); setAptHint(false) }} autoComplete="street-address" required minLength={5}
-            hint={aptHint ? t('shop.mapAptHint') : undefined} />
+          <TextField label={t('shop.address')} value={address} onChange={(e) => { setAddress(e.target.value); setAptHint('') }} autoComplete="street-address" required minLength={5}
+            hint={aptHint === 'apt' ? t('shop.mapAptHint') : aptHint === 'none' ? t('shop.mapNoAddress') : undefined} />
           <MapPicker value={point} onPick={(p, a) => {
             setPoint(p)
-            if (p && a) { setAddress(a); setAptHint(true) }
+            if (p && a) { setAddress(a); setAptHint('apt') } else setAptHint(p ? 'none' : '')
           }} />
           <TextField label={t('shop.comment')} value={comment} onChange={(e) => setComment(e.target.value)} />
           <label className="hp" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} /></label>

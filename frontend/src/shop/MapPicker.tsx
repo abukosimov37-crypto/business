@@ -50,6 +50,7 @@ function MapBox({ start, zoom, onDone, onCancel }: {
   const [preview, setPreview] = useState('')
   const [locating, setLocating] = useState(false)
   const [far, setFar] = useState(false)
+  const [busy, setBusy] = useState(false)
   const seq = useRef(0)
 
   useEffect(() => {
@@ -66,6 +67,8 @@ function MapBox({ start, zoom, onDone, onCancel }: {
         addressAt(ymaps, { lat, lng }).then((a) => { if (n === seq.current) setPreview(a) }).catch(() => {})
       }
       m.events.add('actionend', update)
+      // Нажатие на карту переносит булавку в это место
+      m.events.add('click', (e) => { m.panTo(e.get('coords'), { duration: 250 }) })
       update()
       setState('ready')
     }).catch(() => alive && setState('error'))
@@ -96,7 +99,11 @@ function MapBox({ start, zoom, onDone, onCancel }: {
     }
     setFar(false)
     let a = preview
-    if (!a && api.current) a = await addressAt(api.current, p).catch(() => '')
+    if (!a && api.current) {
+      setBusy(true)
+      a = await addressAt(api.current, p).catch(() => '')
+      setBusy(false)
+    }
     onDone(p, a)
   }
 
@@ -113,7 +120,8 @@ function MapBox({ start, zoom, onDone, onCancel }: {
           {locating ? t('common.loading') : t('shop.mapMe')}
         </button>
         <button type="button" className="sf-btn sf-btn-light" onClick={onCancel}>{t('shop.mapCancel')}</button>
-        <button type="button" className="sf-btn sf-btn-dark" onClick={done} disabled={state !== 'ready'}>{t('shop.mapDone')}</button>
+        <button type="button" className="sf-btn sf-btn-dark" onClick={done} disabled={state !== 'ready' || busy}>
+          {busy ? t('common.loading') : t('shop.mapDone')}</button>
       </div>
     </div>
   )
