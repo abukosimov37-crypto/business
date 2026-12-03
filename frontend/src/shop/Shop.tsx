@@ -13,6 +13,7 @@ import ProductPage from './ProductPage'
 import { Cart, Done } from './Cart'
 import Privacy from './Privacy'
 import Legal from './Legal'
+import Support from './Support'
 import { LEGAL_LINKS } from './legalDocs'
 import { useVisitTracking } from './visit'
 
@@ -97,6 +98,7 @@ function Header() {
             {links.map((l) => (
               <Link key={l.to} to={l.to}>{l.label}<Icon name="chevronRight" size={22} /></Link>
             ))}
+            <Link to="/shop/support">{t('shop.support')}<Icon name="chevronRight" size={22} /></Link>
           </nav>
           <div className="sf-drawer-foot">
             <LangSwitch />
@@ -127,6 +129,7 @@ function Footer() {
           <h2>{t('shop.buyers')}</h2>
           <p>{t('shop.infoDelivery')}</p>
           <p>{t('shop.payNote')}</p>
+          <Link to="/shop/support">{t('shop.support')}</Link>
         </div>
         <div>
           <h2>{t('shop.docs')}</h2>
@@ -199,6 +202,7 @@ export default function Shop() {
         <Route path="order/:id" element={<Done />} />
         <Route path="privacy" element={<Privacy />} />
         <Route path="legal/:doc" element={<Legal />} />
+        <Route path="support" element={<Support />} />
         <Route path="*" element={<Home />} />
       </Routes>
     </Layout>

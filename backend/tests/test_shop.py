@@ -251,3 +251,19 @@ def test_alif_payment_claim(client, mgr, cat):
     cod = order(client, [{"variant_id": cat["v"]["41"]}], phone="90 111 22 33")
     assert cod.json()["pay_method"] == "cod"
     assert order(client, [{"variant_id": cat["v"]["41"]}], pay_method="bitcoin").status_code == 422
+
+
+def test_support_request(client, mgr):
+    body = {"name": "Аня", "phone": "93 555 44 33", "message": "Не открывается карта",
+            "consent": True}
+    assert client.post("/api/public/support", json={**body, "consent": False}).status_code == 422
+    assert client.post("/api/public/support", json={**body, "website": "x"}).status_code == 400
+    assert client.post("/api/public/support", json={**body, "phone": "12"}).status_code == 422
+    assert client.post("/api/public/support", json={**body, "order_id": 7}).status_code == 204
+    n = client.get("/api/notifications", headers=mgr).json()
+    items = n["items"] if isinstance(n, dict) else n
+    s = next(x for x in items if x["kind"] == "support")
+    assert "Аня" in s["title"] and "заказ №7" in s["body"] and "карта" in s["body"]
+    # Не больше 5 обращений в час с одного адреса
+    codes = [client.post("/api/public/support", json=body).status_code for _ in range(5)]
+    assert codes[-1] == 429

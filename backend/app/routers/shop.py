@@ -44,7 +44,7 @@ ORDERS_PER_IP_PER_HOUR = 30
 ORDERS_PER_PHONE_PER_HOUR = 5
 # Политика конфиденциальности: редакция, на которую покупатель дал согласие.
 # Меняется вместе с текстом политики на сайте (frontend/src/shop/Privacy.tsx)
-PRIVACY_VERSION = "2026-12-03.2"
+PRIVACY_VERSION = "2026-12-03.3"
 # IP-адрес нужен только против спама (лимит заказов за час) — дольше не храним
 IP_KEEP_DAYS = 30
 
@@ -447,6 +447,44 @@ def claim_paid(order_id: int, data: PaidIn, request: Request, db: DB) -> dict:
                {"order_id": o.id})
         db.commit()
     return _order_public(_load_order(db, o.id))
+
+
+class SupportIn(BaseModel):
+    name: str = Field(min_length=2, max_length=128)
+    phone: str = Field(min_length=7, max_length=32)
+    order_id: int | None = Field(default=None, ge=1)
+    message: str = Field(min_length=5, max_length=1000)
+    website: str = ""  # ловушка для ботов
+    consent: bool = False
+
+
+SUPPORT_PER_IP_PER_HOUR = 5
+_support_hits: dict[str, list[datetime]] = {}
+
+
+@router.post("/public/support", status_code=status.HTTP_204_NO_CONTENT)
+def support_request(data: SupportIn, request: Request, db: DB) -> None:
+    """Обращение в поддержку с сайта: приходит менеджерам уведомлением."""
+    from app.routers.notifications import managers
+
+    if data.website:
+        raise HTTPException(400, detail={"code": "rejected"})
+    if not data.consent:
+        raise HTTPException(422, detail={"code": "consent_required"})
+    phone = normalize_phone(data.phone)
+    if phone is None:
+        raise HTTPException(422, detail={"code": "bad_phone"})
+    ip = client_ip(request) or "unknown"
+    now = datetime.now(UTC)
+    hits = [t for t in _support_hits.get(ip, []) if t > now - timedelta(hours=1)]
+    if len(hits) >= SUPPORT_PER_IP_PER_HOUR:
+        raise HTTPException(429, detail={"code": "too_many_requests"})
+    _support_hits[ip] = [*hits, now]
+    about = f" · заказ №{data.order_id}" if data.order_id else ""
+    notify(db, managers(db), "support", f"Поддержка: {data.name.strip()}",
+           f"{phone}{about}\n{data.message.strip()}",
+           {"phone": phone, "order_id": data.order_id})
+    db.commit()
 
 
 # ------------------------------------------------------------------ обработка

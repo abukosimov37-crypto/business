@@ -1858,3 +1858,32 @@ a.order-line {
 .sf-notice .sf-btn {
   flex: none;
 }
+
+/* Поддержка */
+.sf-support-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.sf-support-actions .sf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.sf-faq {
+  border-bottom: 1px solid var(--border);
+  padding: 12px 0;
+}
+.sf-faq summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.sf-faq p {
+  margin: 8px 0 0;
+}
+.sf-textarea {
+  min-height: 120px;
+  resize: vertical;
+  padding-top: 12px;
+  font: inherit;
+}
