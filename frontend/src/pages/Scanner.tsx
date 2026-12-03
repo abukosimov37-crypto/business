@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
 import type { Product, Variant } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
@@ -13,6 +13,8 @@ import { beep, startScanner, type ScanHandle } from '../lib/scanner'
 import { sellNow, type SellOutcome } from '../api/sales'
 import { findOffline } from '../offline/queue'
 import { PaymentPicker, initialPay, rememberMethod, type PayState } from '../components/PaymentPicker'
+import { ModeSwitch, OrderMode, ScanToast, type Toast } from './ScanModes'
+import { MODE_KEY, errorBeep, useModes, type ScanMode } from './scanModeConfig'
 
 type Found = { variant: Variant; product: Product; offline?: boolean }
 type State =
@@ -24,6 +26,8 @@ type State =
   | { kind: 'error'; code: string; message: string }
 
 const SOUND_KEY = 'scanner.sound'
+const RECEIVE_REASON = 'Приёмка товара (сканер)'
+const RECEIVE_UNDO = 'Отмена приёмки (сканер)'
 const LOW = 2
 
 export default function Scanner() {
@@ -42,6 +46,39 @@ export default function Scanner() {
       return true
     }
   })
+  const allowed = useModes()
+  const [params, setParams] = useSearchParams()
+  const urlMode = params.get('mode') as ScanMode | null
+  const [mode, setModeState] = useState<ScanMode>(() => {
+    let saved: string | null = null
+    try { saved = localStorage.getItem(MODE_KEY) } catch { /* ignore */ }
+    const want = (urlMode ?? saved ?? 'sell') as ScanMode
+    return allowed.includes(want) ? want : (allowed[0] ?? 'sell')
+  })
+  const orderId = mode === 'order' && params.get('order') ? Number(params.get('order')) : null
+  const [toast, setToast] = useState<Toast | null>(null)
+  const orderScan = useRef<((code: string) => void) | null>(null)
+  const registerOrderScan = useCallback((fn: ((code: string) => void) | null) => { orderScan.current = fn }, [])
+  const modeRef = useRef(mode)
+  modeRef.current = mode
+
+  function setMode(m: ScanMode) {
+    try { localStorage.setItem(MODE_KEY, m) } catch { /* ignore */ }
+    setModeState(m)
+    setToast(null)
+    setState({ kind: 'idle' })
+    setParams(m === 'sell' ? {} : { mode: m }, { replace: true })
+  }
+  const setOrder = useCallback((id: number | null) => {
+    setParams(id ? { mode: 'order', order: String(id) } : { mode: 'order' }, { replace: true })
+  }, [setParams])
+
+  useEffect(() => {
+    if (!toast) return
+    const id = setTimeout(() => setToast(null), toast.actions ? 6000 : 3000)
+    return () => clearTimeout(id)
+  }, [toast])
+
   const busy = state.kind !== 'idle'
   const busyRef = useRef(busy)
   busyRef.current = busy
@@ -66,16 +103,62 @@ export default function Scanner() {
     }
   }, [])
 
+  // Приёмка: каждый скан — +1 на склад. Новый штрихкод — сразу добавить товар (он появится на сайте)
+  const receive = useCallback(async (code: string) => {
+    try {
+      const data = await api<Found>(`/api/variants/by-barcode/${encodeURIComponent(code)}`)
+      const r = await api<{ stock: number }>(`/api/variants/${data.variant.id}/adjust`, {
+        method: 'POST', body: JSON.stringify({ delta: 1, reason: RECEIVE_REASON }),
+      })
+      const undo = async () => {
+        try {
+          const u = await api<{ stock: number }>(`/api/variants/${data.variant.id}/adjust`, {
+            method: 'POST', body: JSON.stringify({ delta: -1, reason: RECEIVE_UNDO }),
+          })
+          setToast({ tone: 'info', title: t('scan.recv.undone'), sub: t('scan.recv.stock', { n: u.stock }) })
+        } catch (e) {
+          setToast({ tone: 'err', title: e instanceof ApiError ? e.code : 'error' })
+        }
+      }
+      const publish = async () => {
+        try {
+          await api(`/api/products/${data.product.id}`, { method: 'PATCH', body: JSON.stringify({ is_published: true }) })
+          setToast({ tone: 'ok', title: t('scan.recv.published') })
+        } catch (e) {
+          setToast({ tone: 'err', title: e instanceof ApiError ? e.code : 'error' })
+        }
+      }
+      const hidden = !data.product.is_published || data.product.archived
+      setToast({
+        tone: 'ok',
+        title: `+1 · ${data.product.name} · ${data.variant.size}`,
+        sub: t('scan.recv.stock', { n: r.stock }) + (hidden ? ` · ${t('scan.recv.hidden')}` : ''),
+        actions: [
+          { label: t('scan.recv.undo'), run: undo },
+          ...(hidden && !data.product.archived ? [{ label: t('scan.recv.publish'), run: publish }] : []),
+        ],
+      })
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'barcode_not_found') setState({ kind: 'missing', code })
+      else {
+        if (soundRef.current) errorBeep()
+        setToast({ tone: 'err', title: e instanceof ApiError && e.code === 'network' ? t('scan.recv.offline') : t('scan.recv.failed'), sub: code })
+      }
+    }
+  }, [t])
+
   const onCode = useCallback(
     (code: string) => {
       const now = Date.now()
       // Пока открыта карточка — новые сканы игнорируем; один и тот же код — не чаще раза в 2 с
       if (busyRef.current || (code === last.current.code && now - last.current.at < 2000)) return
       last.current = { code, at: now }
+      if (modeRef.current === 'order') return orderScan.current?.(code) // звук — внутри (ошибка звучит иначе)
       if (soundRef.current) beep()
-      lookup(code)
+      if (modeRef.current === 'receive') receive(code)
+      else lookup(code)
     },
-    [lookup],
+    [lookup, receive],
   )
 
   useEffect(() => {
@@ -149,6 +232,8 @@ export default function Scanner() {
         </div>
       </header>
 
+      <ModeSwitch mode={mode} onChange={setMode} />
+
       {camera !== 'on' && !busy && (
         <div className="scanner-msg">
           {camera === 'starting' && <p>{t('scanner.starting')}</p>}
@@ -167,12 +252,16 @@ export default function Scanner() {
           )}
         </div>
       )}
-      {camera === 'on' && !busy && <p className="scanner-hint">{t('scanner.hint')}</p>}
+      {camera === 'on' && !busy && mode !== 'order' && !toast && (
+        <p className="scanner-hint">{mode === 'receive' ? t('scan.recv.hint') : t('scanner.hint')}</p>
+      )}
+      {mode !== 'order' && <ScanToast toast={toast} />}
+      {mode === 'order' && <OrderMode orderId={orderId} onOrder={setOrder} register={registerOrderScan} sound={sound} />}
 
-      {manual && <ManualEntry onClose={() => setManual(false)} onSubmit={(c) => { setManual(false); last.current = { code: c, at: Date.now() }; lookup(c) }} />}
+      {manual && <ManualEntry onClose={() => setManual(false)} onSubmit={(c) => { setManual(false); last.current = { code: '', at: 0 }; onCode(c) }} />}
 
       {state.kind !== 'idle' && (
-        <ResultSheet state={state} onClose={reset} onSold={(data, sale) => setState({ kind: 'sold', data, sale })} onSwitch={(data) => setState({ kind: 'found', code: data.variant.barcode, data })} />
+        <ResultSheet state={state} receiveMode={mode === 'receive'} onClose={reset} onSold={(data, sale) => setState({ kind: 'sold', data, sale })} onSwitch={(data) => setState({ kind: 'found', code: data.variant.barcode, data })} />
       )}
     </main>
   )
@@ -202,11 +291,13 @@ function ManualEntry({ onClose, onSubmit }: { onClose: () => void; onSubmit: (co
 
 function ResultSheet({
   state,
+  receiveMode = false,
   onClose,
   onSold,
   onSwitch,
 }: {
   state: Exclude<State, { kind: 'idle' }>
+  receiveMode?: boolean
   onClose: () => void
   onSold: (data: Found, sale: SellOutcome) => void
   onSwitch: (data: Found) => void
@@ -277,9 +368,10 @@ function ResultSheet({
           <span className="empty-icon"><Icon name="search" size={30} /></span>
           <p className="empty-title">{state.offline ? t('offline.notInCache') : t('scanner.notFound')}</p>
           <p className="mono list-item-sub">{state.code}</p>
+          {receiveMode && !state.offline && <p className="list-item-sub">{t('scan.recv.newHint')}</p>}
         </div>
         {can('product.edit') && !state.offline && (
-          <Button size="lg" block onClick={() => navigate(`/stock/new?barcode=${encodeURIComponent(state.code)}`)}>
+          <Button size="lg" block onClick={() => navigate(`/stock/new?barcode=${encodeURIComponent(state.code)}${receiveMode ? '&back=scanner' : ''}`)}>
             <Icon name="plus" size={20} />
             {t('scanner.addToCatalog')}
           </Button>

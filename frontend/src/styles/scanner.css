@@ -325,3 +325,219 @@
   border-radius: var(--r-md);
   background: var(--warning-soft);
 }
+
+/* Режимы сканера: продажа / приёмка / сборка заказа */
+.scan-modes {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 72px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.scan-mode {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 14px;
+  min-height: 36px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  color: #fff;
+  background: transparent;
+}
+.scan-mode.on {
+  background: #fff;
+  color: #111;
+}
+.scan-toast {
+  position: absolute;
+  left: var(--s-4);
+  right: var(--s-4);
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--s-4));
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  color: #111;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);
+}
+.scan-toast-ok > svg {
+  color: #128a47;
+}
+.scan-toast-err {
+  background: #fdecea;
+}
+.scan-toast-err > svg {
+  color: #c4250f;
+}
+.scan-toast-text {
+  flex: 1 1 160px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.scan-toast-text span {
+  font-size: 14px;
+  color: #555;
+}
+.scan-toast-btn {
+  border: 1px solid #ddd;
+  border-radius: 999px;
+  padding: 8px 12px;
+  min-height: 36px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  background: #fff;
+  color: #111;
+}
+.scan-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  z-index: 3;
+  max-height: 38dvh;
+  overflow-y: auto;
+  padding: var(--s-4);
+  border-radius: 20px 20px 0 0;
+  color: #111;
+  background: #fff;
+}
+.scan-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.scan-panel-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+.scan-panel-sub {
+  color: #555;
+  margin: 0 0 8px;
+}
+.scan-panel-err {
+  color: #c4250f;
+  margin: 0 0 8px;
+}
+.scan-panel-link {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: #111;
+  text-decoration: underline;
+  padding: 8px 0;
+}
+.scan-orders,
+.scan-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.scan-orders button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 8px;
+  text-align: left;
+  padding: 12px;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  background: #fff;
+  color: #111;
+  font: inherit;
+}
+.scan-orders button span {
+  grid-column: 1;
+  font-size: 14px;
+  color: #555;
+}
+.scan-orders button svg {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+.scan-items li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid #e5e5e5;
+}
+.scan-items li.ok {
+  border-color: #128a47;
+  background: #e6f4ec;
+}
+.scan-item-photo {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  flex: none;
+}
+.scan-item-text {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+.scan-item-text span {
+  font-size: 14px;
+  color: #555;
+}
+.scan-item-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 2px solid #ccc;
+  color: #fff;
+  flex: none;
+}
+.scan-items li.ok .scan-item-mark {
+  border-color: #128a47;
+  background: #128a47;
+}
+.scan-done {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+  padding: 8px 0;
+}
+.scan-done > svg {
+  color: #128a47;
+}
+.scan-done b {
+  font-size: 20px;
+}
+.scan-done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.scan-toast-top {
+  bottom: auto;
+  /* под переключателем режимов и плашкой уведомлений */
+  top: calc(env(safe-area-inset-top) + 176px);
+}

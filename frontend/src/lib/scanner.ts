@@ -32,12 +32,12 @@ export async function startScanner(video: HTMLVideoElement, onCode: (code: strin
 let ctx: AudioContext | null = null
 
 /** Короткий сигнал скана (по желанию, ТЗ 12.1) */
-export function beep() {
+export function beep(freq = 1760) {
   try {
     ctx ??= new AudioContext()
     const o = ctx.createOscillator()
     const g = ctx.createGain()
-    o.frequency.value = 1760
+    o.frequency.value = freq
     g.gain.setValueAtTime(0.0001, ctx.currentTime)
     g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.01)
     g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.12)

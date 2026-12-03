@@ -138,6 +138,11 @@ export default function Orders() {
                       <Icon name="check" size={18} />{t(`orders.to.${next}` as MessageKey)}
                     </Button>
                   )}
+                  {o.status === 'new' && (
+                    <Link to={`/scanner?mode=order&order=${o.id}`} className="btn btn-secondary">
+                      <Icon name="scan" size={18} />{t('scan.order.byScanner')}
+                    </Link>
+                  )}
                   {o.next.includes('cancelled') && (
                     <Button variant="danger" onClick={() => setCancelling(o)}>{t('orders.cancelShort')}</Button>
                   )}
