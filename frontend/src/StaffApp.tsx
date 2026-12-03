@@ -45,7 +45,17 @@ function Home() {
 export default function StaffApp() {
   // Офлайн-режим (service worker) нужен только сотрудникам
   useEffect(() => {
-    registerSW({ immediate: true })
+    registerSW({
+      immediate: true,
+      // Приложение с экрана «Домой» на iPhone может неделями не перезагружаться:
+      // проверяем новую версию при каждом возвращении в приложение и раз в 10 минут
+      onRegisteredSW(_url, reg) {
+        if (!reg) return
+        const check = () => { if (navigator.onLine) reg.update().catch(() => {}) }
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check() })
+        setInterval(check, 10 * 60 * 1000)
+      },
+    })
     document.title = 'Учёт магазина'
   }, [])
 
