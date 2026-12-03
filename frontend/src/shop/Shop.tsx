@@ -91,7 +91,7 @@ function Header() {
       {menu && (
         <div className="sf-drawer" role="dialog" aria-modal="true" aria-label={t('shop.menu')}>
           <div className="sf-drawer-top">
-            <span className="sf-logo">NYXO</span>
+            <Link to="/shop" className="sf-logo" onClick={() => setMenu(false)} aria-label={`NYXO — ${t('shop.home')}`}>NYXO</Link>
             <button type="button" className="sf-icon" onClick={() => setMenu(false)} aria-label={t('common.close')}><Icon name="close" size={24} /></button>
           </div>
           <nav className="sf-drawer-nav">
