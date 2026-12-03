@@ -67,6 +67,9 @@ export default function Support() {
         <div className="sf-support-actions">
           <a className="sf-btn sf-btn-dark" href={`tel:+${digits}`}><Icon name="phone" size={18} />{t('shop.supportCall')}</a>
           <a className="sf-btn sf-btn-light" href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer">{t('shop.supportWhatsapp')}</a>
+          {COMPANY.telegram && (
+            <a className="sf-btn sf-btn-light" href={`https://t.me/${COMPANY.telegram.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer">{t('shop.supportTelegram')}</a>
+          )}
         </div>
       )}
       <p className="sf-muted">
