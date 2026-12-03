@@ -47,7 +47,9 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/media\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/media\//, /^\/demo\//],
+        // Демо-сайты для клиентов (public/demo) не кладём в кэш приложения
+        globIgnores: ['demo/**'],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // Обработчики push-уведомлений (public/push-sw.js)
         importScripts: ['push-sw.js'],
