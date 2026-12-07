@@ -3,6 +3,9 @@
 # Запуск на сервере под root ПОСЛЕ install.sh:
 #   bash /opt/shop/deploy/restore.sh                         — выбрать копию из списка
 #   bash /opt/shop/deploy/restore.sh db_2026-12-07_0330.dump — конкретная копия
+#   bash /opt/shop/deploy/restore.sh /root/db_….dump /root/media.zip
+#       — из файлов, скачанных с Google Диска вручную и загруженных на сервер (scp);
+#         облако для ночных копий потом подключается через backup-setup.sh
 #
 # Если облако ещё не подключено, скрипт попросит код от `rclone authorize "drive"`
 # (как backup-setup.sh). Данные на ЭТОМ сервере заменяются данными из копии.
@@ -18,6 +21,49 @@ die() { printf '\033[31mОшибка: %s\033[0m\n' "$*" >&2; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || die "запустите под root"
 [ -f .env ] || die "сначала установите сайт (install.sh)"
+
+# Режим «из файлов»: первый аргумент — путь к скачанному .dump на этом сервере
+if [ -f "$FILE" ]; then
+  DUMP=$(readlink -f "$FILE"); MEDIA_SRC=""
+  MEDIA="${2:-}"
+  if [ -n "$MEDIA" ]; then
+    [ -e "$MEDIA" ] || die "нет файла $MEDIA"
+    MEDIA_SRC=/root/media_restore
+    rm -rf "$MEDIA_SRC"; mkdir -p "$MEDIA_SRC"
+    if [ -d "$MEDIA" ]; then
+      cp -a "$MEDIA"/. "$MEDIA_SRC"/
+    else
+      command -v unzip >/dev/null || apt-get install -y -qq unzip >/dev/null
+      unzip -q "$MEDIA" -d "$MEDIA_SRC"
+      # Google Диск кладёт в архив саму папку media/
+      if [ -d "$MEDIA_SRC/media" ] && [ ! -d "$MEDIA_SRC/products" ]; then MEDIA_SRC="$MEDIA_SRC/media"; fi
+    fi
+    echo "Фото в архиве: $(find "$MEDIA_SRC" -type f | wc -l) файлов"
+  fi
+  echo
+  read -rp "Восстановить $(basename "$DUMP")? Данные на этом сервере будут заменены. Напишите да: " ANS </dev/tty
+  [ "$ANS" = "да" ] || die "отменено"
+  say "1/3 Восстанавливаю базу"
+  docker compose stop api >/dev/null
+  docker compose run --rm --no-deps -T -v "$DUMP":/restore.dump:ro --entrypoint sh backup -c \
+    'pg_restore -h db -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner /restore.dump' \
+    || echo "(предупреждения pg_restore выше обычно не страшны — проверим ниже)"
+  if [ -n "$MEDIA_SRC" ]; then
+    say "2/3 Восстанавливаю фото"
+    docker compose run --rm --no-deps -T -v "$MEDIA_SRC":/src:ro --entrypoint sh api -c 'cp -a /src/. /app/media/'
+  fi
+  say "3/3 Запускаю сайт"
+  docker compose up -d api >/dev/null
+  for _ in $(seq 1 60); do
+    docker compose exec -T api python -c "import urllib.request;urllib.request.urlopen('http://localhost:8000/api/health')" 2>/dev/null && break
+    sleep 3
+  done
+  docker compose exec -T db sh -c \
+    'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select '"'"'товаров: '"'"' || (select count(*) from products) || '"'"', сотрудников: '"'"' || (select count(*) from users)"'
+  echo
+  echo "Готово! Ночные копии в Google Диск подключите позже: bash $(pwd)/deploy/backup-setup.sh"
+  exit 0
+fi
 
 if [ ! -s "$CONF" ]; then
   echo
