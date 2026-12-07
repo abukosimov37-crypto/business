@@ -37,7 +37,6 @@ if command -v ufw >/dev/null; then
   ufw allow OpenSSH >/dev/null      # сначала SSH, чтобы не потерять доступ
   ufw allow 80/tcp >/dev/null
   ufw allow 443/tcp >/dev/null
-  ufw allow 443/udp >/dev/null
   ufw --force enable >/dev/null
   ufw status | head -8
 fi
@@ -85,7 +84,8 @@ for _ in $(seq 1 60); do
   echo -n "."; sleep 3
 done
 
-if ! docker compose exec -T db psql -U shop -d shop -tAc "select 1 from users u join roles r on r.id=u.role_id where r.code='owner' limit 1" | grep -q 1; then
+# SHOP_NO_OWNER=1 — переезд: владелец придёт из копии (deploy/restore.sh)
+if [ "${SHOP_NO_OWNER:-}" != 1 ] && ! docker compose exec -T db psql -U shop -d shop -tAc "select 1 from users u join roles r on r.id=u.role_id where r.code='owner' limit 1" | grep -q 1; then
   say "Создаём учётную запись владельца"
   read -rp "Логин владельца (латиница): " OWNER_LOGIN </dev/tty
   read -rp "Ваше имя: " OWNER_NAME </dev/tty

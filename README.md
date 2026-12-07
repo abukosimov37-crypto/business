@@ -113,6 +113,8 @@ Caddy сам получает HTTPS-сертификат Let's Encrypt. Повт
   текущая версия: `https://домен/api/health`. Выключить: `rm /etc/cron.d/shop-autodeploy`.
 * Журнал ошибок: `cd /opt/shop && docker compose logs --tail=100 api`.
 * Бэкап: каждый день в 03:30 по Душанбе. На сервере — база 14 дней, фото 7 дней.
+  Переезд на новый сервер: `install.sh` (с `SHOP_NO_OWNER=1`), затем
+  `bash /opt/shop/deploy/restore.sh` — база и фото из Google Диска.
   В облако (Google Диск): `bash /opt/shop/deploy/backup-setup.sh` — база за 30 дней,
   фото докачиваются по мере появления и не удаляются из облака. Статус последнего
   бэкапа: `docker compose exec backup cat /backups/STATUS.txt`.
